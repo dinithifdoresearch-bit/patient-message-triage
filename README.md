@@ -32,7 +32,7 @@ Source: [docs/architecture.dot](docs/architecture.dot) (regenerate with `dot -Tp
 | `data/generate_synthetic_data.py`, `data/synthetic/` | Synthetic dataset generator and the generated 3,000-row CSV |
 | `data/test_requests/` | API test requests with fabricated PII, one per demo scenario |
 | `ml/src/preprocess.py` | Pipeline step 1: redact PII and make a stratified train/validation/test split |
-| `ml/src/train.py` | Pipeline step 2: TF-IDF + logistic regression, plus the SageMaker inference handlers |
+| `ml/src/train.py`, `ml/src/train_package.py` | Pipeline step 2 (a Processing job): TF-IDF + logistic regression, packaged with the SageMaker inference handlers |
 | `ml/src/evaluate.py` | Pipeline step 3: metrics and the **release gate** (`evaluate_gate`) |
 | `ml/config/release_criteria.json` | Registration and release thresholds, with the rationale for each |
 | `ml/pipeline/pipeline.py` | SageMaker Pipeline definition (gate → register or FailStep) |
@@ -44,22 +44,22 @@ Source: [docs/architecture.dot](docs/architecture.dot) (regenerate with `dot -Tp
 | `infra/bootstrap.yaml` | One-time: S3 bucket, SageMaker role, model package group, GitHub OIDC role |
 | `.github/workflows/` | `ci.yml`, `model-build.yml`, **`model-deploy.yml` (separate CD)**, `app-deploy.yml` |
 | `scripts/call_api.py` | SigV4-signed client for the API |
-| `tests/` | 68 unit tests (no AWS needed) |
+| `tests/` | 69 unit tests (no AWS needed) |
 
 ## Prerequisites
 
 - An AWS account. New accounts get up to $200 in Free Tier credits, which is more than enough here. Region: **ap-south-1**.
 - AWS CLI v2, AWS SAM CLI, Python 3.12, Git, and a GitHub account.
-- Bedrock: the FM is **Amazon Nova Lite** (`us.amazon.nova-lite-v1:0`). Amazon's own models need no third-party
-  use-case form. (Claude Haiku was the first choice, but this account's AWS-managed policy blocks the Anthropic
-  use-case form, so the model was switched. Only the `BedrockModelId` parameter and one IAM statement changed.)
+- Bedrock: the FM is **Claude Haiku 4.5** (`global.anthropic.claude-haiku-4-5-20251001-v1:0`). Submit the one-time
+  Anthropic use-case form in your project Region first (Bedrock console → Model catalog → Claude Haiku 4.5).
+  Accounts created with the new AWS sign-up are restricted to one Region (here `ap-south-1`).
 
 ## Setup and execution
 
 ### 0. Local checks (no AWS)
 ```bash
 pip install -r requirements-dev.txt
-pytest -q                                      # 68 tests
+pytest -q                                      # 69 tests
 python ml/local_pipeline.py                    # good model  -> DECISION: REGISTER
 python ml/local_pipeline.py --simulate-bad-model   # weak model -> DECISION: REJECT (exit 1)
 ```
@@ -119,7 +119,8 @@ not adjustable by the account owner), so every Bedrock call is throttled. The ap
 
 | `sam deploy --config-env` | FM | Notes |
 |---|---|---|
-| `default` | Amazon Nova Lite on Bedrock (`apac.amazon.nova-lite-v1:0`) | Use once Bedrock quotas are above 0 |
+| `default` | Claude Haiku 4.5 on Bedrock (`global.anthropic.claude-haiku-4-5-20251001-v1:0`) | Needs the Anthropic use-case form and Bedrock quotas above 0 |
+| `nova` | Amazon Nova Lite on Bedrock (`apac.amazon.nova-lite-v1:0`) | No Anthropic form needed |
 | `gemini` | Google Gemini API (`gemini-2.5-flash-lite`) | Free tier; Bedrock Guardrail still applied via `ApplyGuardrail` |
 | `mock` | Deterministic local output | No FM call; for repeatable demos of validation and failure handling |
 
@@ -159,7 +160,7 @@ aws cloudformation delete-stack --stack-name patient-triage-bootstrap
 Also delete the endpoint configs and models (SageMaker console → Inference), and the pipeline if you no longer need it.
 
 ## Cost
-Expected cost is a few US dollars at most, covered by Free Tier credits. Most of it is short SageMaker processing and training jobs (minutes each). The serverless endpoint charges only per request, and Bedrock Nova Lite calls cost fractions of a cent each. Set an AWS Budget alert (for example $10) before starting.
+Expected cost is a few US dollars at most, covered by Free Tier credits. Most of it is short SageMaker processing and training jobs (minutes each). The serverless endpoint charges only per request, and Bedrock Claude Haiku calls cost fractions of a cent each. Set an AWS Budget alert (for example $10) before starting.
 
 ## Reused code and my contributions
 

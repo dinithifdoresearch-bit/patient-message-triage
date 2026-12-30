@@ -1,6 +1,8 @@
 """Define, upsert and (optionally) start the SageMaker training pipeline.
 
 Steps:  PreprocessData -> TrainTriageModel -> EvaluateTriageModel -> ReleaseGate
+        (all three are Processing jobs: new accounts start with 0 training-job instances,
+         and registering a pre-packaged model.tar.gz avoids SageMaker's extra "repack" training job)
         ReleaseGate true  -> RegisterTriageModel (PendingManualApproval)
         ReleaseGate false -> ReleaseGateFailed (FailStep, nothing registered)
 
@@ -21,21 +23,22 @@ import os
 import sys
 
 import boto3
-from sagemaker.inputs import TrainingInput
+from sagemaker import image_uris
+from sagemaker.model import Model
 from sagemaker.model_metrics import MetricsSource, ModelMetrics
 from sagemaker.processing import FrameworkProcessor, ProcessingInput, ProcessingOutput
 from sagemaker.sklearn.estimator import SKLearn
-from sagemaker.sklearn.model import SKLearnModel
 from sagemaker.workflow.condition_step import ConditionStep
 from sagemaker.workflow.conditions import ConditionEquals, ConditionGreaterThanOrEqualTo
 from sagemaker.workflow.fail_step import FailStep
+from sagemaker.workflow.execution_variables import ExecutionVariables
 from sagemaker.workflow.functions import Join, JsonGet
 from sagemaker.workflow.model_step import ModelStep
 from sagemaker.workflow.parameters import ParameterFloat, ParameterInteger, ParameterString
 from sagemaker.workflow.pipeline import Pipeline
 from sagemaker.workflow.pipeline_context import PipelineSession
 from sagemaker.workflow.properties import PropertyFile
-from sagemaker.workflow.steps import ProcessingStep, TrainingStep
+from sagemaker.workflow.steps import ProcessingStep
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SRC_DIR = os.path.join(ROOT, "ml", "src")
@@ -52,7 +55,6 @@ def build_pipeline(session, role_arn, bucket, model_package_group, git_sha="loca
     input_data = ParameterString("InputDataUri", default_value="s3://{}/data/patient_messages.csv".format(bucket))
     approval_status = ParameterString("ModelApprovalStatus", default_value="PendingManualApproval")
     processing_instance = ParameterString("ProcessingInstanceType", default_value="ml.t3.medium")
-    training_instance = ParameterString("TrainingInstanceType", default_value="ml.m5.large")
     simulate_degraded = ParameterString("SimulateDegradedModel", default_value="false")
     min_urgent_recall = ParameterFloat("MinUrgentRecall", default_value=criteria["min_urgent_recall"])
     min_macro_f1 = ParameterFloat("MinMacroF1", default_value=criteria["min_macro_f1"])
@@ -80,25 +82,28 @@ def build_pipeline(session, role_arn, bucket, model_package_group, git_sha="loca
     step_pre = ProcessingStep(name="PreprocessData", step_args=pre_args)
 
     # ------------------------------------------------------------- 2. training
-    estimator = SKLearn(
-        entry_point="train.py", source_dir=SRC_DIR, framework_version=SKLEARN_VERSION, py_version="py3",
-        role=role_arn, instance_type=training_instance, instance_count=1,
-        base_job_name="triage-train", output_path=output_prefix + "/models", sagemaker_session=session,
-        hyperparameters={"max-features": 20000, "c-value": 4.0, "ngram-max": 2,
-                         "simulate-degraded-model": simulate_degraded},
+    train_args = processor("triage-train").run(
+        code="train_package.py", source_dir=SRC_DIR,
+        inputs=[ProcessingInput(
+            source=step_pre.properties.ProcessingOutputConfig.Outputs["train"].S3Output.S3Uri,
+            destination="/opt/ml/processing/train")],
+        # One folder per execution, so every registered version keeps its own artifact (needed for rollback).
+        outputs=[ProcessingOutput(output_name="model", source="/opt/ml/processing/model",
+                                  destination=Join(on="/", values=[output_prefix, "models",
+                                                                   ExecutionVariables.PIPELINE_EXECUTION_ID]))],
+        arguments=["--max-features", "20000", "--c-value", "4.0", "--ngram-max", "2",
+                   "--simulate-degraded-model", simulate_degraded],
     )
-    train_args = estimator.fit(inputs={"train": TrainingInput(
-        s3_data=step_pre.properties.ProcessingOutputConfig.Outputs["train"].S3Output.S3Uri,
-        content_type="text/csv")})
-    step_train = TrainingStep(name="TrainTriageModel", step_args=train_args)
+    step_train = ProcessingStep(name="TrainTriageModel", step_args=train_args)
+    model_data = Join(on="/", values=[
+        step_train.properties.ProcessingOutputConfig.Outputs["model"].S3Output.S3Uri, "model.tar.gz"])
 
     # ----------------------------------------------------------- 3. evaluation
     evaluation_report = PropertyFile(name="EvaluationReport", output_name="evaluation", path="evaluation.json")
     eval_args = processor("triage-evaluate").run(
         code="evaluate.py", source_dir=SRC_DIR,
         inputs=[
-            ProcessingInput(source=step_train.properties.ModelArtifacts.S3ModelArtifacts,
-                            destination="/opt/ml/processing/model"),
+            ProcessingInput(source=model_data, destination="/opt/ml/processing/model"),
             ProcessingInput(source=step_pre.properties.ProcessingOutputConfig.Outputs["test"].S3Output.S3Uri,
                             destination="/opt/ml/processing/test"),
         ],
@@ -118,10 +123,12 @@ def build_pipeline(session, role_arn, bucket, model_package_group, git_sha="loca
     # ------------------------------------------------------------ 4. register
     evaluation_uri = Join(on="/", values=[
         step_eval.properties.ProcessingOutputConfig.Outputs["evaluation"].S3Output.S3Uri, "evaluation.json"])
-    model = SKLearnModel(
-        model_data=step_train.properties.ModelArtifacts.S3ModelArtifacts,
-        entry_point="train.py", source_dir=SRC_DIR, framework_version=SKLEARN_VERSION, py_version="py3",
-        role=role_arn, sagemaker_session=session,
+    serving_image = image_uris.retrieve(framework="sklearn", region=session.boto_region_name,
+                                        version=SKLEARN_VERSION, py_version="py3", instance_type="ml.m5.large")
+    model = Model(
+        image_uri=serving_image, model_data=model_data, role=role_arn, sagemaker_session=session,
+        env={"SAGEMAKER_PROGRAM": "train.py", "SAGEMAKER_SUBMIT_DIRECTORY": "/opt/ml/model/code",
+             "SAGEMAKER_CONTAINER_LOG_LEVEL": "20", "SAGEMAKER_REGION": session.boto_region_name},
     )
     register_args = model.register(
         content_types=["application/json"], response_types=["application/json"],
@@ -159,7 +166,7 @@ def build_pipeline(session, role_arn, bucket, model_package_group, git_sha="loca
 
     return Pipeline(
         name=PIPELINE_NAME,
-        parameters=[input_data, approval_status, processing_instance, training_instance, simulate_degraded,
+        parameters=[input_data, approval_status, processing_instance, simulate_degraded,
                     min_urgent_recall, min_macro_f1, min_test_rows, max_regression],
         steps=[step_pre, step_train, step_eval, step_gate],
         sagemaker_session=session,

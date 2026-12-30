@@ -10,6 +10,13 @@ Parameters:
   GitHubRepo:
     Type: String
     Default: patient-message-triage
+  GitHubOwnerId:
+    Type: String
+    Default: "375629035"
+    Description: Numeric GitHub owner ID (GitHub OIDC 'sub' now includes owner@id/repo@id).
+  GitHubRepoId:
+    Type: String
+    Default: "1518192177"
   CreateOidcProvider:
     Type: String
     Default: "true"
@@ -94,7 +101,10 @@ Resources:
                 token.actions.githubusercontent.com:aud: sts.amazonaws.com
               StringLike:
                 # Only this repository (any branch or the 'production' environment) may assume the role.
-                token.actions.githubusercontent.com:sub: !Sub "repo:${GitHubOwner}/${GitHubRepo}:*"
+                # GitHub's newer 'sub' format includes immutable numeric IDs; the classic format is kept too.
+                token.actions.githubusercontent.com:sub:
+                  - !Sub "repo:${GitHubOwner}@${GitHubOwnerId}/${GitHubRepo}@${GitHubRepoId}:*"
+                  - !Sub "repo:${GitHubOwner}/${GitHubRepo}:*"
       Policies:
         - PolicyName: ml-pipeline-and-deploy
           PolicyDocument:

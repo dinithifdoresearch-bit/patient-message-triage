@@ -16,7 +16,7 @@ digraph G {
     label="Model training & release (Amazon SageMaker)"; style="rounded"; color="#2f7d32"; fontsize=11;
     s3data  [label="S3\nsynthetic dataset", fillcolor="#e8f5e9"];
     pre     [label="Processing\nredact PII + split", fillcolor="#e8f5e9"];
-    trn     [label="Training\nTF-IDF + LogReg", fillcolor="#e8f5e9"];
+    trn     [label="Processing\ntrain TF-IDF + LogReg\n+ package model", fillcolor="#e8f5e9"];
     evl     [label="Processing\nevaluate + gate", fillcolor="#e8f5e9"];
     gate    [label="ReleaseGate\nurgent recall >= 0.95\nmacro F1 >= 0.85\nno regression", shape=diamond, fillcolor="#fff8e1", color="#b7791f"];
     fail    [label="FailStep\n(not registered)", fillcolor="#fdecea", color="#c62828"];
@@ -29,7 +29,7 @@ digraph G {
     ep      [label="SageMaker serverless\nendpoint\n(approved version only)", fillcolor="#e3f2fd"];
     apigw   [label="API Gateway\nPOST /triage\nAWS_IAM (SigV4) auth", fillcolor="#e3f2fd"];
     lambda  [label="Triage Lambda\n1 validate input\n2 redact PII\n3 ML triage + red-flag rules\n4 FM assistant\n5 validate + safety-check output\n6 fail-safe fallbacks", fillcolor="#e3f2fd"];
-    bedrock [label="Amazon Bedrock\nAmazon Nova Lite\n(Converse API)", fillcolor="#f3e5f5"];
+    bedrock [label="Amazon Bedrock\nClaude Haiku 4.5\n(Converse API)", fillcolor="#f3e5f5"];
     guard   [label="Bedrock Guardrail\ncontent filters, prompt attack,\ndenied topics (dosing, diagnosis),\nPII + regex masking", fillcolor="#f3e5f5"];
     cw      [label="CloudWatch Logs\n(redacted, structured)", fillcolor="#eef2f7"];
   }
