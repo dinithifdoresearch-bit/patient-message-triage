@@ -2,7 +2,7 @@ AWSTemplateFormatVersion: "2010-09-09"
 Transform: AWS::Serverless-2016-10-31
 Description: >
   Patient message triage API - IAM-authenticated API Gateway + Lambda that calls the
-  approved SageMaker triage model and Amazon Bedrock (Amazon Nova Lite) with Bedrock Guardrails.
+  approved SageMaker triage model and a managed FM (Gemini API or Amazon Nova Lite) behind Bedrock Guardrails.
 
 Parameters:
   StageName:
@@ -15,15 +15,15 @@ Parameters:
   BedrockModelId:
     Type: String
     Default: apac.amazon.nova-lite-v1:0
-    Description: Bedrock model or inference profile (Amazon Nova Lite; no third-party use-case form needed).
+    Description: Bedrock model or inference profile used when FmProvider=bedrock (Nova Lite; Claude Haiku 4.5 also permitted).
   FmProvider:
     Type: String
-    Default: bedrock
+    Default: gemini
     AllowedValues: [bedrock, gemini]
     Description: "bedrock = Amazon Bedrock Converse; gemini = Google Gemini API (key in SSM), still behind the Bedrock Guardrail."
   GeminiModelId:
     Type: String
-    Default: gemini-2.5-flash-lite
+    Default: gemini-3.5-flash-lite
   GeminiApiKeyParameter:
     Type: String
     Default: /patient-triage/gemini-api-key
@@ -147,11 +147,14 @@ Resources:
               Effect: Allow
               Action: sagemaker:InvokeEndpoint
               Resource: !Sub "arn:${AWS::Partition}:sagemaker:${AWS::Region}:${AWS::AccountId}:endpoint/${EndpointName}"
-            - Sid: InvokeAmazonNovaModelsOnly
+            - Sid: InvokeClaudeHaikuAndNovaOnly
               Effect: Allow
               Action: bedrock:InvokeModel
               Resource:
-                # Nova Lite by default; Micro/Pro allowed so BedrockModelId can be swapped if a quota is hit.
+                # Claude Haiku 4.5 (global/apac inference profiles route to other Regions) + Nova fallback.
+                - !Sub "arn:${AWS::Partition}:bedrock:*::foundation-model/anthropic.claude-haiku-4-5*"
+                - !Sub "arn:${AWS::Partition}:bedrock:::foundation-model/anthropic.claude-haiku-4-5*"
+                - !Sub "arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/*anthropic.claude-haiku-4-5*"
                 - !Sub "arn:${AWS::Partition}:bedrock:*::foundation-model/amazon.nova-*"
                 - !Sub "arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/*amazon.nova-*"
             - Sid: ReadGeminiApiKeyOnly

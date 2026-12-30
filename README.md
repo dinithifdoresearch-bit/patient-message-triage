@@ -7,8 +7,8 @@ An outpatient clinic receives patient portal messages. This prototype:
 1. **redacts personal data** (names, phone numbers, NIC, MRN, email, dates, addresses),
 2. **routes** each message with a custom ML model deployed on Amazon SageMaker to one of
    `URGENT_CLINICAL`, `CLINICAL_ROUTINE`, `PRESCRIPTION`, `APPOINTMENT` or `BILLING_ADMIN`,
-3. asks a **managed foundation model** for a nurse-facing summary and a draft holding reply: Amazon Nova Lite
-   on Amazon Bedrock, or Google Gemini API (`FmProvider=gemini`), both behind the same Bedrock Guardrail,
+3. asks a **managed foundation model** for a nurse-facing summary and a draft holding reply: Google Gemini API
+   (default) or Amazon Nova Lite on Bedrock (`FmProvider=bedrock`), both behind the same Bedrock Guardrail,
 4. **validates and safety-checks** that output, and
 5. **fails safe**: if the ML model or the FM is unavailable, the message is still routed and flagged for a human.
 
@@ -50,9 +50,9 @@ Source: [docs/architecture.dot](docs/architecture.dot) (regenerate with `dot -Tp
 
 - An AWS account. New accounts get up to $200 in Free Tier credits, which is more than enough here. Region: **ap-south-1**.
 - AWS CLI v2, AWS SAM CLI, Python 3.12, Git, and a GitHub account.
-- Bedrock: the FM is **Claude Haiku 4.5** (`global.anthropic.claude-haiku-4-5-20251001-v1:0`). Submit the one-time
-  Anthropic use-case form in your project Region first (Bedrock console → Model catalog → Claude Haiku 4.5).
-  Accounts created with the new AWS sign-up are restricted to one Region (here `ap-south-1`).
+- Foundation model: a free Google AI Studio API key for Gemini (see step 5b). Bedrock Guardrails (used on both
+  providers) and Nova Lite run in your AWS project Region. Accounts created with the new AWS sign-up are
+  restricted to one Region (here `ap-south-1`), and new accounts may start with Bedrock token quotas of 0.
 
 ## Setup and execution
 
@@ -119,18 +119,17 @@ not adjustable by the account owner), so every Bedrock call is throttled. The ap
 
 | `sam deploy --config-env` | FM | Notes |
 |---|---|---|
-| `default` | Claude Haiku 4.5 on Bedrock (`global.anthropic.claude-haiku-4-5-20251001-v1:0`) | Needs the Anthropic use-case form and Bedrock quotas above 0 |
-| `nova` | Amazon Nova Lite on Bedrock (`apac.amazon.nova-lite-v1:0`) | No Anthropic form needed |
-| `gemini` | Google Gemini API (`gemini-2.5-flash-lite`) | Free tier; Bedrock Guardrail still applied via `ApplyGuardrail` |
+| `default` | Google Gemini API (`gemini-3.5-flash-lite`) | Free tier; Bedrock Guardrail still applied via `ApplyGuardrail` (fail closed) |
+| `bedrock` | Amazon Nova Lite on Bedrock (`apac.amazon.nova-lite-v1:0`) | Use once Bedrock token quotas are above 0 |
 | `mock` | Deterministic local output | No FM call; for repeatable demos of validation and failure handling |
 
-For `gemini`: create a free API key in Google AI Studio, then store it in SSM Parameter Store (it is never in git):
+For the default (Gemini): create a free API key in Google AI Studio, then store it in SSM Parameter Store (it is never in git):
 ```bash
 read -s -p "Gemini API key: " KEY && aws ssm put-parameter --name /patient-triage/gemini-api-key \
   --type SecureString --value "$KEY" --overwrite && unset KEY
 curl -s -H "x-goog-api-key: $(aws ssm get-parameter --name /patient-triage/gemini-api-key --with-decryption --query Parameter.Value --output text)" \
   "https://generativelanguage.googleapis.com/v1beta/models" | grep '"name"' | grep flash   # pick an available model
-cd app && sam build && sam deploy --config-env gemini
+cd app && sam build && sam deploy            # default = Gemini
 ```
 
 ### 6. Call the API (authenticated)

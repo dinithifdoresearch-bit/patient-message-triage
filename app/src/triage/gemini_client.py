@@ -95,7 +95,9 @@ def generate(system_prompt, user_text, model, timeout=10):
     body = {
         "systemInstruction": {"parts": [{"text": system_prompt}]},
         "contents": [{"role": "user", "parts": [{"text": user_text}]}],
-        "generationConfig": {"temperature": 0, "maxOutputTokens": 600, "responseMimeType": "application/json"},
+        # Newer Gemini models may "think" first; thinking tokens count toward maxOutputTokens,
+        # so leave headroom and drop any thought parts from the answer below.
+        "generationConfig": {"temperature": 0, "maxOutputTokens": 2048, "responseMimeType": "application/json"},
         "safetySettings": [{"category": c, "threshold": "BLOCK_MEDIUM_AND_ABOVE"} for c in (
             "HARM_CATEGORY_HARASSMENT", "HARM_CATEGORY_HATE_SPEECH",
             "HARM_CATEGORY_SEXUALLY_EXPLICIT", "HARM_CATEGORY_DANGEROUS_CONTENT")],
@@ -119,7 +121,7 @@ def generate(system_prompt, user_text, model, timeout=10):
     if candidates[0].get("finishReason") in ("SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII"):
         return None, "safety_blocked"
     parts = candidates[0].get("content", {}).get("parts", [])
-    return "".join(p.get("text", "") for p in parts).strip(), "ok"
+    return "".join(p.get("text", "") for p in parts if not p.get("thought")).strip(), "ok"
 
 
 def converse_like(request, model):

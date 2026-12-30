@@ -26,7 +26,7 @@ from botocore.exceptions import BotoCoreError, ClientError
 import gemini_client
 import validation
 
-DEFAULT_MODEL_ID = "us.amazon.nova-lite-v1:0"
+DEFAULT_MODEL_ID = "apac.amazon.nova-lite-v1:0"
 PROMPT_PATH = os.path.join(os.path.dirname(__file__), "prompt.txt")
 _client = None
 
@@ -111,7 +111,7 @@ def provider():
 
 def model_id():
     if provider() == "gemini":
-        return os.environ.get("GEMINI_MODEL_ID", "gemini-2.5-flash-lite")
+        return os.environ.get("GEMINI_MODEL_ID", "gemini-3.5-flash-lite")
     return os.environ.get("BEDROCK_MODEL_ID", DEFAULT_MODEL_ID)
 
 
