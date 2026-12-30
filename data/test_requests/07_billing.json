@@ -1,0 +1,5 @@
+{
+  "channel": "email",
+  "message": "I was charged twice for my last consultation, please check the invoice. Thanks,\nAmali Jayasinghe",
+  "_expect": "queue BILLING_ADMIN"
+}

@@ -1,0 +1,12 @@
+{
+  "min_urgent_recall": 0.95,
+  "min_macro_f1": 0.85,
+  "min_test_rows": 200,
+  "max_regression": 0.02,
+  "rationale": {
+    "min_urgent_recall": "A missed urgent message (e.g. chest pain routed to appointments) can delay emergency care; this is the costliest error, so urgent recall has the strictest threshold.",
+    "min_macro_f1": "Every queue (routine, prescription, appointment, billing) must work; macro F1 weights small queues equally with large ones.",
+    "min_test_rows": "Metrics on a tiny test set are unreliable; require at least 200 held-out messages.",
+    "max_regression": "A new model must not be more than 2 points worse than the currently approved model on urgent recall or macro F1."
+  }
+}

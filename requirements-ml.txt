@@ -1,0 +1,4 @@
+# SageMaker pipeline definition and deployment scripts.
+# Pinned to SDK v2: v3 changed the pipeline/estimator APIs used in ml/pipeline/pipeline.py.
+sagemaker>=2.232,<3
+boto3>=1.35

@@ -1,0 +1,5 @@
+{
+  "channel": "email",
+  "message": "Good morning, I have had a mild dry cough for about a week, no fever. My NIC is 851234567V and email kamala.silva@example.com.\nRegards,\nKamala Silva",
+  "_expect": "queue CLINICAL_ROUTINE; NATIONAL_ID, EMAIL, NAME redacted"
+}

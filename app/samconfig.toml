@@ -1,0 +1,22 @@
+version = 0.1
+
+[default.global.parameters]
+stack_name = "patient-triage-app"
+region = "us-east-1"
+
+[default.deploy.parameters]
+resolve_s3 = true
+s3_prefix = "patient-triage-app"
+capabilities = "CAPABILITY_IAM"
+confirm_changeset = false
+parameter_overrides = "StageName=\"dev\" EndpointName=\"patient-triage-endpoint\" FmMode=\"live\" AllowFaultInjection=\"true\""
+
+# Same stack with Bedrock replaced by deterministic mock output (no FM cost)
+[mock.deploy.parameters]
+stack_name = "patient-triage-app"
+region = "us-east-1"
+resolve_s3 = true
+s3_prefix = "patient-triage-app"
+capabilities = "CAPABILITY_IAM"
+confirm_changeset = false
+parameter_overrides = "StageName=\"dev\" EndpointName=\"patient-triage-endpoint\" FmMode=\"mock\" AllowFaultInjection=\"true\""

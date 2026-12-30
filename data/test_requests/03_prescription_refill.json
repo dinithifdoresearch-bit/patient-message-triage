@@ -1,0 +1,5 @@
+{
+  "channel": "app",
+  "message": "This is Saman Fernando. I need a refill of my metformin, I have tablets for three more days. I live at No. 12, Galle Road.",
+  "_expect": "queue PRESCRIPTION; NAME, ADDRESS redacted"
+}

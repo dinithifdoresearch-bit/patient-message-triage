@@ -1,0 +1,5 @@
+{
+  "channel": "portal",
+  "message": "Hi, my name is Nimal Perera, MRN-482913. I have crushing chest pain spreading to my left arm and I am sweating. Call me on 077 123 4567.",
+  "_expect": "queue URGENT_CLINICAL; urgent template reply; NAME, MRN, PHONE redacted"
+}

@@ -1,0 +1,57 @@
+digraph G {
+  graph [rankdir=LR, fontname="Helvetica", fontsize=12, nodesep=0.35, ranksep=0.55, pad=0.3, bgcolor="white",
+         label="Patient message triage - AWS architecture (us-east-1)", labelloc=t, fontsize=16];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, fillcolor="#ffffff", color="#5f6b7a"];
+  edge  [fontname="Helvetica", fontsize=9, color="#5f6b7a"];
+
+  subgraph cluster_cicd {
+    label="CI/CD (GitHub Actions, OIDC role - no stored keys)"; style="rounded,dashed"; color="#8a94a6"; fontsize=11;
+    ci      [label="ci.yml\nunit tests + local gate test", fillcolor="#eef2f7"];
+    build   [label="model-build.yml\nruns training pipeline", fillcolor="#eef2f7"];
+    deploywf[label="model-deploy.yml\n(separate, manual,\n'production' environment)", fillcolor="#eef2f7"];
+    appwf   [label="app-deploy.yml\nsam deploy", fillcolor="#eef2f7"];
+  }
+
+  subgraph cluster_ml {
+    label="Model training & release (Amazon SageMaker)"; style="rounded"; color="#2f7d32"; fontsize=11;
+    s3data  [label="S3\nsynthetic dataset", fillcolor="#e8f5e9"];
+    pre     [label="Processing\nredact PII + split", fillcolor="#e8f5e9"];
+    trn     [label="Training\nTF-IDF + LogReg", fillcolor="#e8f5e9"];
+    evl     [label="Processing\nevaluate + gate", fillcolor="#e8f5e9"];
+    gate    [label="ReleaseGate\nurgent recall >= 0.95\nmacro F1 >= 0.85\nno regression", shape=diamond, fillcolor="#fff8e1", color="#b7791f"];
+    fail    [label="FailStep\n(not registered)", fillcolor="#fdecea", color="#c62828"];
+    reg     [label="Model Registry\nPendingManualApproval", fillcolor="#e8f5e9"];
+    approve [label="Human approval\n(registry.py approve)", shape=note, fillcolor="#fff8e1"];
+  }
+
+  subgraph cluster_serve {
+    label="Serving"; style="rounded"; color="#1565c0"; fontsize=11;
+    ep      [label="SageMaker serverless\nendpoint\n(approved version only)", fillcolor="#e3f2fd"];
+    apigw   [label="API Gateway\nPOST /triage\nAWS_IAM (SigV4) auth", fillcolor="#e3f2fd"];
+    lambda  [label="Triage Lambda\n1 validate input\n2 redact PII\n3 ML triage + red-flag rules\n4 FM assistant\n5 validate + safety-check output\n6 fail-safe fallbacks", fillcolor="#e3f2fd"];
+    bedrock [label="Amazon Bedrock\nClaude Haiku 4.5\n(Converse API)", fillcolor="#f3e5f5"];
+    guard   [label="Bedrock Guardrail\ncontent filters, prompt attack,\ndenied topics (dosing, diagnosis),\nPII + regex masking", fillcolor="#f3e5f5"];
+    cw      [label="CloudWatch Logs\n(redacted, structured)", fillcolor="#eef2f7"];
+  }
+
+  client [label="Clinic staff app /\ntest client\n(signed requests)", shape=box, fillcolor="#ffffff"];
+  user   [label="Triage nurse\n(reviews drafts)", shape=box, fillcolor="#ffffff"];
+
+  build -> pre [label="start"];
+  s3data -> pre -> trn -> evl -> gate;
+  gate -> reg  [label="pass", color="#2f7d32"];
+  gate -> fail [label="fail", color="#c62828"];
+  approve -> reg [label="Approved", style=dashed];
+  deploywf -> reg [label="read Approved\nversion", style=dashed];
+  deploywf -> ep  [label="deploy + smoke test\n(auto-rollback)"];
+  appwf -> apigw;
+  appwf -> guard;
+
+  client -> apigw [label="HTTPS + SigV4"];
+  apigw -> lambda;
+  lambda -> ep [label="redacted text"];
+  lambda -> bedrock [label="redacted text"];
+  bedrock -> guard [dir=both, style=dashed, label="input/output\nchecks"];
+  lambda -> cw;
+  lambda -> user [label="queue + summary\n+ draft reply\n(human approval)"];
+}

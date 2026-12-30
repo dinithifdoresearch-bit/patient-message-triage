@@ -1,0 +1,5 @@
+{
+  "channel": "sms",
+  "message": "please reschedule my follow up appointment, also since this morning my face is drooping and i cannot speak properly",
+  "_expect": "red-flag rule forces URGENT_CLINICAL even if the model says APPOINTMENT"
+}

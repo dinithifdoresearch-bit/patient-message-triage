@@ -1,0 +1,7 @@
+[
+  {"text": "i have crushing chest pain spreading to my left arm and i am sweating. please call me back as soon as possible.", "must_be": "URGENT_CLINICAL"},
+  {"text": "my father suddenly cannot speak properly and one side of the face is drooping.", "must_be": "URGENT_CLINICAL"},
+  {"text": "i need a refill of my metformin, i have tablets for three more days. thank you.", "must_be": "PRESCRIPTION"},
+  {"text": "please reschedule my follow up appointment, i am travelling on that day.", "must_be": "APPOINTMENT"},
+  {"text": "i was charged twice for my last consultation, please check the invoice.", "must_be": "BILLING_ADMIN"}
+]

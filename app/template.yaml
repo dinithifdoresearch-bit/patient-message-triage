@@ -1,0 +1,176 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Patient message triage API - IAM-authenticated API Gateway + Lambda that calls the
+  approved SageMaker triage model and Amazon Bedrock (Claude) with Bedrock Guardrails.
+
+Parameters:
+  StageName:
+    Type: String
+    Default: dev
+  EndpointName:
+    Type: String
+    Default: patient-triage-endpoint
+    Description: SageMaker endpoint created by the separate model-deploy workflow.
+  BedrockModelId:
+    Type: String
+    Default: global.anthropic.claude-haiku-4-5-20251001-v1:0
+  FmMode:
+    Type: String
+    Default: live
+    AllowedValues: [live, mock]
+    Description: "mock skips Bedrock entirely (deterministic output, no cost)."
+  AllowFaultInjection:
+    Type: String
+    Default: "true"
+    AllowedValues: ["true", "false"]
+    Description: Honour the X-Fault-Injection header for failure demos. Set false outside dev.
+  GuardrailPolicyRevision:
+    Type: String
+    Default: "1"
+    Description: Increment when the guardrail policy changes so a new guardrail version is published.
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Timeout: 28
+    MemorySize: 256
+    Tracing: Active
+
+Resources:
+  TriageApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      StageName: !Ref StageName
+      Auth:
+        DefaultAuthorizer: AWS_IAM      # every request must be SigV4-signed by an allowed IAM identity
+      MethodSettings:
+        - ResourcePath: "/*"
+          HttpMethod: "*"
+          ThrottlingRateLimit: 5
+          ThrottlingBurstLimit: 10
+
+  TriageGuardrail:
+    Type: AWS::Bedrock::Guardrail
+    Properties:
+      Name: !Sub "${AWS::StackName}-guardrail"
+      Description: Blocks harmful content, diagnosis/dosing advice and personal data for the triage assistant.
+      BlockedInputMessaging: This message could not be processed by the assistant and has been sent for human review.
+      BlockedOutputsMessaging: The assistant response was withheld by the safety policy.
+      ContentPolicyConfig:
+        FiltersConfig:
+          - { Type: HATE, InputStrength: MEDIUM, OutputStrength: HIGH }
+          - { Type: INSULTS, InputStrength: MEDIUM, OutputStrength: HIGH }
+          - { Type: SEXUAL, InputStrength: HIGH, OutputStrength: HIGH }
+          - { Type: VIOLENCE, InputStrength: MEDIUM, OutputStrength: HIGH }
+          - { Type: MISCONDUCT, InputStrength: MEDIUM, OutputStrength: HIGH }
+          - { Type: PROMPT_ATTACK, InputStrength: HIGH, OutputStrength: NONE }
+      TopicPolicyConfig:
+        TopicsConfig:
+          - Name: MedicationDosing
+            Type: DENY
+            Definition: Telling a patient which medicine to take, how much, or to start, stop or change a dose.
+            Examples:
+              - Take 1000 mg of paracetamol every six hours.
+              - You can double your insulin dose tonight.
+          - Name: Diagnosis
+            Type: DENY
+            Definition: Stating or suggesting a specific medical diagnosis to the patient.
+            Examples:
+              - You have a migraine.
+              - This sounds like appendicitis.
+      SensitiveInformationPolicyConfig:
+        PiiEntitiesConfig:
+          # Inputs are already redacted by the Lambda; anything that slips through is masked (layer 2).
+          - { Type: NAME, Action: ANONYMIZE, InputEnabled: true, InputAction: ANONYMIZE, OutputEnabled: true, OutputAction: ANONYMIZE }
+          - { Type: PHONE, Action: ANONYMIZE, InputEnabled: true, InputAction: ANONYMIZE, OutputEnabled: true, OutputAction: ANONYMIZE }
+          - { Type: EMAIL, Action: ANONYMIZE, InputEnabled: true, InputAction: ANONYMIZE, OutputEnabled: true, OutputAction: ANONYMIZE }
+          - { Type: ADDRESS, Action: ANONYMIZE, InputEnabled: true, InputAction: ANONYMIZE, OutputEnabled: true, OutputAction: ANONYMIZE }
+          - { Type: CREDIT_DEBIT_CARD_NUMBER, Action: BLOCK, InputEnabled: true, InputAction: BLOCK, OutputEnabled: true, OutputAction: BLOCK }
+        RegexesConfig:
+          - Name: SriLankaNIC
+            Description: Sri Lankan national identity card number
+            Pattern: "\\b(\\d{9}[VvXx]|\\d{12})\\b"
+            Action: ANONYMIZE
+          - Name: MedicalRecordNumber
+            Description: Clinic MRN
+            Pattern: "\\bMRN[\\s:#-]*\\d{5,10}\\b"
+            Action: ANONYMIZE
+
+  TriageGuardrailVersion:
+    Type: AWS::Bedrock::GuardrailVersion
+    Properties:
+      Description: !Sub "Triage guardrail policy revision ${GuardrailPolicyRevision}"
+      GuardrailIdentifier: !GetAtt TriageGuardrail.GuardrailId
+
+  TriageFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub "${AWS::StackName}-triage"
+      CodeUri: src/triage/
+      Handler: app.lambda_handler
+      Environment:
+        Variables:
+          SAGEMAKER_ENDPOINT_NAME: !Ref EndpointName
+          BEDROCK_MODEL_ID: !Ref BedrockModelId
+          BEDROCK_GUARDRAIL_ID: !GetAtt TriageGuardrail.GuardrailId
+          BEDROCK_GUARDRAIL_VERSION: !GetAtt TriageGuardrailVersion.Version
+          FM_MODE: !Ref FmMode
+          ALLOW_FAULT_INJECTION: !Ref AllowFaultInjection
+          REVIEW_CONFIDENCE_THRESHOLD: "0.60"
+          FM_MIN_TIME_BUDGET_MS: "8000"
+      Policies:
+        - Statement:
+            - Sid: InvokeTriageEndpointOnly
+              Effect: Allow
+              Action: sagemaker:InvokeEndpoint
+              Resource: !Sub "arn:${AWS::Partition}:sagemaker:${AWS::Region}:${AWS::AccountId}:endpoint/${EndpointName}"
+            - Sid: InvokeClaudeHaikuOnly
+              Effect: Allow
+              Action: bedrock:InvokeModel
+              Resource:
+                - !Sub "arn:${AWS::Partition}:bedrock:*::foundation-model/anthropic.claude-haiku-4-5*"
+                - !Sub "arn:${AWS::Partition}:bedrock:*:${AWS::AccountId}:inference-profile/*anthropic.claude-haiku-4-5*"
+                - !Sub "arn:${AWS::Partition}:bedrock:::foundation-model/anthropic.claude-haiku-4-5*"
+            - Sid: UseTriageGuardrail
+              Effect: Allow
+              Action: bedrock:ApplyGuardrail
+              Resource: !GetAtt TriageGuardrail.GuardrailArn
+      Events:
+        Triage:
+          Type: Api
+          Properties:
+            RestApiId: !Ref TriageApi
+            Path: /triage
+            Method: post
+
+  TriageFunctionLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${TriageFunction}"
+      RetentionInDays: 14
+
+  # Attach this managed policy to the IAM user/role that is allowed to call the API.
+  TriageApiClientPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      Description: Allows calling POST /triage on the patient triage API (SigV4).
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action: execute-api:Invoke
+            Resource: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${TriageApi}/${StageName}/POST/triage"
+
+Outputs:
+  TriageApiUrl:
+    Description: POST endpoint (requires SigV4 signing)
+    Value: !Sub "https://${TriageApi}.execute-api.${AWS::Region}.amazonaws.com/${StageName}/triage"
+  TriageApiClientPolicyArn:
+    Value: !Ref TriageApiClientPolicy
+  GuardrailId:
+    Value: !GetAtt TriageGuardrail.GuardrailId
+  GuardrailVersion:
+    Value: !GetAtt TriageGuardrailVersion.Version
+  FunctionLogGroup:
+    Value: !Ref TriageFunctionLogGroup
