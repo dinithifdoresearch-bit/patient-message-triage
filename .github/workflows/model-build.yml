@@ -1,0 +1,53 @@
+name: model-build
+
+# Continuous training: runs the SageMaker pipeline (preprocess -> train -> evaluate ->
+# release gate -> register as PendingManualApproval). It never deploys anything.
+on:
+  push:
+    branches: [main]
+    paths: ["ml/**", "data/**", ".github/workflows/model-build.yml"]
+  workflow_dispatch:
+    inputs:
+      simulate_degraded_model:
+        description: "Train a deliberately weak model to show the gate rejecting it"
+        type: boolean
+        default: false
+
+permissions:
+  id-token: write   # GitHub OIDC -> short-lived AWS credentials, no stored keys
+  contents: read
+
+concurrency:
+  group: model-build
+  cancel-in-progress: false
+
+jobs:
+  run-pipeline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-dev.txt -r requirements-ml.txt
+      - name: Local gate tests before spending cloud money
+        run: pytest -q tests/test_release_gate.py
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: Upsert and run SageMaker pipeline
+        run: |
+          EXTRA=""
+          if [ "${{ inputs.simulate_degraded_model }}" = "true" ]; then EXTRA="--simulate-degraded-model"; fi
+          python ml/pipeline/pipeline.py \
+            --region "${{ vars.AWS_REGION }}" \
+            --role-arn "${{ vars.SAGEMAKER_ROLE_ARN }}" \
+            --bucket "${{ vars.ARTIFACT_BUCKET }}" \
+            --model-package-group "${{ vars.MODEL_PACKAGE_GROUP }}" \
+            --upload-data data/synthetic/patient_messages.csv \
+            --git-sha "${GITHUB_SHA}" \
+            --start --wait $EXTRA
+      - name: Show registry
+        if: always()
+        run: python ml/scripts/registry.py --region "${{ vars.AWS_REGION }}" --group "${{ vars.MODEL_PACKAGE_GROUP }}" list
