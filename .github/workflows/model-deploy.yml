@@ -1,0 +1,59 @@
+name: model-deploy
+
+# Separate CD workflow: deploys an APPROVED model version to the SageMaker serverless
+# endpoint, smoke-tests it and rolls back automatically if the smoke test fails.
+# Runs only when started by a person, inside the 'production' GitHub environment
+# (configure required reviewers on that environment for a second approval).
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "deploy, rollback (to the previously live version) or verify"
+        type: choice
+        options: [deploy, rollback, verify]
+        default: deploy
+      model_version:
+        description: "Registry version to deploy, or latest-approved"
+        type: string
+        default: latest-approved
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: model-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      ENDPOINT_NAME: patient-triage-endpoint
+      MODEL_PACKAGE_GROUP: ${{ vars.MODEL_PACKAGE_GROUP }}
+      SAGEMAKER_ROLE_ARN: ${{ vars.SAGEMAKER_ROLE_ARN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install boto3
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: Show candidate in registry
+        if: inputs.action == 'deploy' && inputs.model_version != 'latest-approved'
+        run: python ml/scripts/registry.py show "${{ inputs.model_version }}"
+      - name: ${{ inputs.action }}
+        run: |
+          case "${{ inputs.action }}" in
+            deploy)   python deploy/deploy_model.py deploy --version "${{ inputs.model_version }}" ;;
+            rollback) python deploy/deploy_model.py rollback ;;
+            verify)   python deploy/deploy_model.py verify ;;
+          esac
+      - name: Verify live endpoint
+        if: inputs.action != 'verify'
+        run: python deploy/deploy_model.py verify
