@@ -1,0 +1,43 @@
+name: app-deploy
+
+# Deploys the API Gateway + Lambda + Bedrock guardrail stack (app/template.yaml).
+on:
+  push:
+    branches: [main]
+    paths: ["app/**", ".github/workflows/app-deploy.yml"]
+  workflow_dispatch:
+    inputs:
+      config_env:
+        description: "samconfig environment: default (live Bedrock) or mock"
+        type: choice
+        options: [default, mock]
+        default: default
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  sam-deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: aws-actions/setup-sam@v2
+        with:
+          use-installer: true
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - run: sam build
+      - run: sam deploy --config-env "${{ inputs.config_env || 'default' }}" --no-fail-on-empty-changeset
+      - name: Stack outputs
+        run: |
+          aws cloudformation describe-stacks --stack-name patient-triage-app \
+            --query "Stacks[0].Outputs[].[OutputKey,OutputValue]" --output table
