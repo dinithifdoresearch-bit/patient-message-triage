@@ -9,7 +9,7 @@
 <g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(21.6 750.6)">
 <title>G</title>
 <polygon fill="white" stroke="transparent" points="-21.6,21.6 -21.6,-750.6 1778.6,-750.6 1778.6,21.6 -21.6,21.6"/>
-<text text-anchor="middle" x="878.5" y="-712.2" font-family="Helvetica,sans-Serif" font-size="16.00">Patient message triage &#45; AWS architecture (us&#45;east&#45;1)</text>
+<text text-anchor="middle" x="878.5" y="-712.2" font-family="Helvetica,sans-Serif" font-size="16.00">Patient message triage &#45; AWS architecture (ap&#45;south&#45;1)</text>
 <g id="clust1" class="cluster">
 <title>cluster_cicd</title>
 <path fill="white" stroke="#8a94a6" stroke-dasharray="5,2" d="M12,-215C12,-215 282,-215 282,-215 288,-215 294,-221 294,-227 294,-227 294,-466 294,-466 294,-472 288,-478 282,-478 282,-478 12,-478 12,-478 6,-478 0,-472 0,-466 0,-466 0,-227 0,-227 0,-221 6,-215 12,-215"/>
@@ -247,16 +247,16 @@
 <!-- bedrock -->
 <g id="node16" class="node">
 <title>bedrock</title>
-<path fill="#f3e5f5" stroke="#5f6b7a" d="M1107.5,-193C1107.5,-193 1021.5,-193 1021.5,-193 1015.5,-193 1009.5,-187 1009.5,-181 1009.5,-181 1009.5,-161 1009.5,-161 1009.5,-155 1015.5,-149 1021.5,-149 1021.5,-149 1107.5,-149 1107.5,-149 1113.5,-149 1119.5,-155 1119.5,-161 1119.5,-161 1119.5,-181 1119.5,-181 1119.5,-187 1113.5,-193 1107.5,-193"/>
+<path fill="#f3e5f5" stroke="#5f6b7a" d="M1111,-193C1111,-193 1018,-193 1018,-193 1012,-193 1006,-187 1006,-181 1006,-181 1006,-161 1006,-161 1006,-155 1012,-149 1018,-149 1018,-149 1111,-149 1111,-149 1117,-149 1123,-155 1123,-161 1123,-161 1123,-181 1123,-181 1123,-187 1117,-193 1111,-193"/>
 <text text-anchor="middle" x="1064.5" y="-180.2" font-family="Helvetica,sans-Serif" font-size="11.00">Amazon Bedrock</text>
-<text text-anchor="middle" x="1064.5" y="-168.2" font-family="Helvetica,sans-Serif" font-size="11.00">Claude Haiku 4.5</text>
+<text text-anchor="middle" x="1064.5" y="-168.2" font-family="Helvetica,sans-Serif" font-size="11.00">Amazon Nova Lite</text>
 <text text-anchor="middle" x="1064.5" y="-156.2" font-family="Helvetica,sans-Serif" font-size="11.00">(Converse API)</text>
 </g>
 <!-- lambda&#45;&gt;bedrock -->
 <g id="edge16" class="edge">
 <title>lambda&#45;&gt;bedrock</title>
-<path fill="none" stroke="#5f6b7a" d="M865.26,-185.69C871.94,-185.11 878.57,-184.54 885,-184 922.74,-180.86 965.01,-177.76 998.94,-175.38"/>
-<polygon fill="#5f6b7a" stroke="#5f6b7a" points="999.45,-178.85 1009.19,-174.66 998.97,-171.87 999.45,-178.85"/>
+<path fill="none" stroke="#5f6b7a" d="M865.26,-185.69C871.94,-185.11 878.57,-184.54 885,-184 921.62,-180.95 962.5,-177.95 995.89,-175.59"/>
+<polygon fill="#5f6b7a" stroke="#5f6b7a" points="996.27,-179.08 1006,-174.89 995.78,-172.09 996.27,-179.08"/>
 <text text-anchor="middle" x="927.5" y="-186.8" font-family="Helvetica,sans-Serif" font-size="9.00">redacted text</text>
 </g>
 <!-- cw -->
@@ -291,9 +291,9 @@
 <!-- bedrock&#45;&gt;guard -->
 <g id="edge17" class="edge">
 <title>bedrock&#45;&gt;guard</title>
-<path fill="none" stroke="#5f6b7a" stroke-dasharray="5,2" d="M1129.48,-184.57C1167.72,-192.68 1217.34,-203.2 1261.73,-212.62"/>
-<polygon fill="#5f6b7a" stroke="#5f6b7a" points="1130.1,-181.12 1119.59,-182.47 1128.65,-187.97 1130.1,-181.12"/>
-<polygon fill="#5f6b7a" stroke="#5f6b7a" points="1261.2,-216.08 1271.71,-214.73 1262.65,-209.23 1261.2,-216.08"/>
+<path fill="none" stroke="#5f6b7a" stroke-dasharray="5,2" d="M1132.96,-185.31C1170.72,-193.32 1218.74,-203.5 1261.81,-212.63"/>
+<polygon fill="#5f6b7a" stroke="#5f6b7a" points="1133.66,-181.88 1123.15,-183.23 1132.21,-188.72 1133.66,-181.88"/>
+<polygon fill="#5f6b7a" stroke="#5f6b7a" points="1261.27,-216.09 1271.78,-214.75 1262.72,-209.25 1261.27,-216.09"/>
 <text text-anchor="middle" x="1188" y="-213.8" font-family="Helvetica,sans-Serif" font-size="9.00">input/output</text>
 <text text-anchor="middle" x="1188" y="-203.8" font-family="Helvetica,sans-Serif" font-size="9.00">checks</text>
 </g>

@@ -7,8 +7,8 @@ An outpatient clinic receives patient portal messages. This prototype:
 1. **redacts personal data** (names, phone numbers, NIC, MRN, email, dates, addresses),
 2. **routes** each message with a custom ML model deployed on Amazon SageMaker to one of
    `URGENT_CLINICAL`, `CLINICAL_ROUTINE`, `PRESCRIPTION`, `APPOINTMENT` or `BILLING_ADMIN`,
-3. asks a **managed foundation model** (Claude Haiku 4.5 on Amazon Bedrock, with Bedrock Guardrails)
-   for a nurse-facing summary and a draft holding reply,
+3. asks a **managed foundation model** for a nurse-facing summary and a draft holding reply: Amazon Nova Lite
+   on Amazon Bedrock, or Google Gemini API (`FmProvider=gemini`), both behind the same Bedrock Guardrail,
 4. **validates and safety-checks** that output, and
 5. **fails safe**: if the ML model or the FM is unavailable, the message is still routed and flagged for a human.
 
@@ -44,21 +44,22 @@ Source: [docs/architecture.dot](docs/architecture.dot) (regenerate with `dot -Tp
 | `infra/bootstrap.yaml` | One-time: S3 bucket, SageMaker role, model package group, GitHub OIDC role |
 | `.github/workflows/` | `ci.yml`, `model-build.yml`, **`model-deploy.yml` (separate CD)**, `app-deploy.yml` |
 | `scripts/call_api.py` | SigV4-signed client for the API |
-| `tests/` | 60 unit tests (no AWS needed) |
+| `tests/` | 68 unit tests (no AWS needed) |
 
 ## Prerequisites
 
-- An AWS account. New accounts get up to $200 in Free Tier credits, which is more than enough here. Region: **us-east-1**.
+- An AWS account. New accounts get up to $200 in Free Tier credits, which is more than enough here. Region: **ap-south-1**.
 - AWS CLI v2, AWS SAM CLI, Python 3.12, Git, and a GitHub account.
-- Bedrock: the first time you use an Anthropic model, open the Bedrock console → *Model catalog* →
-  Claude Haiku 4.5 and complete the one-time use-case form if asked.
+- Bedrock: the FM is **Amazon Nova Lite** (`us.amazon.nova-lite-v1:0`). Amazon's own models need no third-party
+  use-case form. (Claude Haiku was the first choice, but this account's AWS-managed policy blocks the Anthropic
+  use-case form, so the model was switched. Only the `BedrockModelId` parameter and one IAM statement changed.)
 
 ## Setup and execution
 
 ### 0. Local checks (no AWS)
 ```bash
 pip install -r requirements-dev.txt
-pytest -q                                      # 60 tests
+pytest -q                                      # 68 tests
 python ml/local_pipeline.py                    # good model  -> DECISION: REGISTER
 python ml/local_pipeline.py --simulate-bad-model   # weak model -> DECISION: REJECT (exit 1)
 ```
@@ -75,7 +76,7 @@ In GitHub, go to **Settings → Secrets and variables → Actions → Variables*
 
 | Variable | Value |
 |---|---|
-| `AWS_REGION` | `us-east-1` |
+| `AWS_REGION` | `ap-south-1` |
 | `AWS_ROLE_ARN` | `GitHubActionsRoleArn` output |
 | `SAGEMAKER_ROLE_ARN` | `SageMakerExecutionRoleArn` output |
 | `ARTIFACT_BUCKET` | `ArtifactBucketName` output |
@@ -112,6 +113,25 @@ cd app && sam build && sam deploy          # live Bedrock
 ```
 Attach the `TriageApiClientPolicyArn` output to the IAM user or role you will use to call the API.
 
+### 5b. Choose the foundation-model provider
+New AWS accounts can start with Bedrock on-demand token quotas of **0** (`Model invocation max tokens per day`,
+not adjustable by the account owner), so every Bedrock call is throttled. The app therefore supports two providers:
+
+| `sam deploy --config-env` | FM | Notes |
+|---|---|---|
+| `default` | Amazon Nova Lite on Bedrock (`apac.amazon.nova-lite-v1:0`) | Use once Bedrock quotas are above 0 |
+| `gemini` | Google Gemini API (`gemini-2.5-flash-lite`) | Free tier; Bedrock Guardrail still applied via `ApplyGuardrail` |
+| `mock` | Deterministic local output | No FM call; for repeatable demos of validation and failure handling |
+
+For `gemini`: create a free API key in Google AI Studio, then store it in SSM Parameter Store (it is never in git):
+```bash
+read -s -p "Gemini API key: " KEY && aws ssm put-parameter --name /patient-triage/gemini-api-key \
+  --type SecureString --value "$KEY" --overwrite && unset KEY
+curl -s -H "x-goog-api-key: $(aws ssm get-parameter --name /patient-triage/gemini-api-key --with-decryption --query Parameter.Value --output text)" \
+  "https://generativelanguage.googleapis.com/v1beta/models" | grep '"name"' | grep flash   # pick an available model
+cd app && sam build && sam deploy --config-env gemini
+```
+
 ### 6. Call the API (authenticated)
 ```bash
 URL=<TriageApiUrl output>
@@ -139,7 +159,7 @@ aws cloudformation delete-stack --stack-name patient-triage-bootstrap
 Also delete the endpoint configs and models (SageMaker console → Inference), and the pipeline if you no longer need it.
 
 ## Cost
-Expected cost is a few US dollars at most, covered by Free Tier credits. Most of it is short SageMaker processing and training jobs (minutes each). The serverless endpoint charges only per request, and Bedrock Haiku calls cost fractions of a cent each. Set an AWS Budget alert (for example $10) before starting.
+Expected cost is a few US dollars at most, covered by Free Tier credits. Most of it is short SageMaker processing and training jobs (minutes each). The serverless endpoint charges only per request, and Bedrock Nova Lite calls cost fractions of a cent each. Set an AWS Budget alert (for example $10) before starting.
 
 ## Reused code and my contributions
 
@@ -148,6 +168,7 @@ Expected cost is a few US dollars at most, covered by Free Tier credits. Most of
 | Bedrock Converse request, guardrail config, text extraction, retry on invalid JSON (`app/src/triage/fm_adapter.py`) | **Adapted** from the course workshop [rav94/ai-signal-insight-action-workshop](https://github.com/rav94/ai-signal-insight-action-workshop), `src/analyze/app.py` |
 | Bedrock Guardrail CloudFormation resource pattern (`app/template.yaml`) | **Adapted** from the workshop `template.yaml` (extended with denied topics, prompt-attack filter, regex PII) |
 | SageMaker SDK pipeline constructs, GitHub OIDC action | Public AWS SDK / GitHub Actions usage patterns |
+| Gemini REST call shape (`app/src/triage/gemini_client.py`) | Public Gemini API documentation |
 | Everything else: use case, synthetic data generator, redaction, clinical rules, release gate and criteria, pipeline definition, registry/approval tooling, deploy/rollback/verify, IAM-auth API, output validation and safety, failure handling, tests, docs | Own work for this assessment |
 
 <!-- If your university requires disclosure of AI assistance, add it here. -->

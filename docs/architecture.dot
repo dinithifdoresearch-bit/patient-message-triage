@@ -1,6 +1,6 @@
 digraph G {
   graph [rankdir=LR, fontname="Helvetica", fontsize=12, nodesep=0.35, ranksep=0.55, pad=0.3, bgcolor="white",
-         label="Patient message triage - AWS architecture (us-east-1)", labelloc=t, fontsize=16];
+         label="Patient message triage - AWS architecture (ap-south-1)", labelloc=t, fontsize=16];
   node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, fillcolor="#ffffff", color="#5f6b7a"];
   edge  [fontname="Helvetica", fontsize=9, color="#5f6b7a"];
 
@@ -29,7 +29,7 @@ digraph G {
     ep      [label="SageMaker serverless\nendpoint\n(approved version only)", fillcolor="#e3f2fd"];
     apigw   [label="API Gateway\nPOST /triage\nAWS_IAM (SigV4) auth", fillcolor="#e3f2fd"];
     lambda  [label="Triage Lambda\n1 validate input\n2 redact PII\n3 ML triage + red-flag rules\n4 FM assistant\n5 validate + safety-check output\n6 fail-safe fallbacks", fillcolor="#e3f2fd"];
-    bedrock [label="Amazon Bedrock\nClaude Haiku 4.5\n(Converse API)", fillcolor="#f3e5f5"];
+    bedrock [label="Amazon Bedrock\nAmazon Nova Lite\n(Converse API)", fillcolor="#f3e5f5"];
     guard   [label="Bedrock Guardrail\ncontent filters, prompt attack,\ndenied topics (dosing, diagnosis),\nPII + regex masking", fillcolor="#f3e5f5"];
     cw      [label="CloudWatch Logs\n(redacted, structured)", fillcolor="#eef2f7"];
   }

@@ -35,4 +35,6 @@ If the gate fails, a `FailStep` stops the pipeline and nothing is registered. A 
 - **Manual rollback:** run `model-deploy.yml` with `action=rollback` (redeploys `previous-model-version`) or with a specific earlier Approved version. Optionally reject the bad version in the registry so it cannot be redeployed.
 - **Verification:** `deploy_model.py verify` follows endpoint → endpoint config → model → `MODEL_PACKAGE_VERSION`, confirms that registry version is `Approved`, reruns the smoke test, and checks that the live response reports the expected version. It also writes a deployment record to the job summary.
 
+**FM provider.** Bedrock (Amazon Nova Lite) is the default. Because this new account's Bedrock token quotas were 0 and could not be raised by the owner, `FmProvider=gemini` calls Google's managed Gemini API instead, with the Bedrock Guardrail still applied to input and output through `ApplyGuardrail` (fail closed). The API key lives in SSM Parameter Store, and only synthetic, redacted text is sent.
+
 **Trade-offs and limits.** A regex redactor cannot find every name. That is why the guardrail and the output scrub exist, and why a production system would add Amazon Comprehend Medical. The synthetic data is template-based, so the metrics are optimistic. The GitHub role is scoped by resource name where AWS allows, but some actions still need `*`.

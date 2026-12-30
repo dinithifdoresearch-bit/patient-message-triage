@@ -84,7 +84,7 @@ def cmd_set_status(args, status):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--region", default=os.environ.get("AWS_REGION", "us-east-1"))
+    parser.add_argument("--region", default=os.environ.get("AWS_REGION", "ap-south-1"))
     parser.add_argument("--group", default=os.environ.get("MODEL_PACKAGE_GROUP", "patient-triage-models"))
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("list")

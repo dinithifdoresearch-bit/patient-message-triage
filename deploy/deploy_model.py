@@ -204,7 +204,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("action", choices=["deploy", "rollback", "verify"])
     parser.add_argument("--version", default="latest-approved")
-    parser.add_argument("--region", default=os.environ.get("AWS_REGION", "us-east-1"))
+    parser.add_argument("--region", default=os.environ.get("AWS_REGION", "ap-south-1"))
     parser.add_argument("--endpoint-name", default=os.environ.get("ENDPOINT_NAME", "patient-triage-endpoint"))
     parser.add_argument("--group", default=os.environ.get("MODEL_PACKAGE_GROUP", "patient-triage-models"))
     parser.add_argument("--role-arn", default=os.environ.get("SAGEMAKER_ROLE_ARN"))

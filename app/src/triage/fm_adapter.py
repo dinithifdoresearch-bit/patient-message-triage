@@ -6,6 +6,9 @@ guardrail metadata and the one-retry-on-invalid-JSON pattern. New in this projec
 prompt-injection-safe message framing, the time budget, typed failure statuses,
 fault injection for demos, and the patient-message schema/safety validation.
 
+Providers (FM_PROVIDER): "bedrock" (Converse API, default) or "gemini" (Google Gemini API,
+see gemini_client.py), both behind the same Bedrock Guardrail and validation.
+
 Statuses returned in result["status"]:
   OK                    validated output (possibly with safety actions applied)
   GUARDRAIL_INTERVENED  Bedrock Guardrails blocked the input or output
@@ -20,9 +23,10 @@ import time
 from botocore.config import Config
 from botocore.exceptions import BotoCoreError, ClientError
 
+import gemini_client
 import validation
 
-DEFAULT_MODEL_ID = "global.anthropic.claude-haiku-4-5-20251001-v1:0"
+DEFAULT_MODEL_ID = "us.amazon.nova-lite-v1:0"
 PROMPT_PATH = os.path.join(os.path.dirname(__file__), "prompt.txt")
 _client = None
 
@@ -101,12 +105,25 @@ def _mock_response(redacted_message, queue, fault):
     return {"output": {"message": {"content": [{"text": text}]}}, "stopReason": "end_turn"}
 
 
+def provider():
+    return os.environ.get("FM_PROVIDER", "bedrock")
+
+
+def model_id():
+    if provider() == "gemini":
+        return os.environ.get("GEMINI_MODEL_ID", "gemini-2.5-flash-lite")
+    return os.environ.get("BEDROCK_MODEL_ID", DEFAULT_MODEL_ID)
+
+
 def _call(request, redacted_message, queue, fault):
     if fault == "fm_unavailable":
-        raise SimulatedBedrockError("Injected fault: Bedrock unavailable (ServiceUnavailableException)")
+        raise SimulatedBedrockError("Injected fault: foundation model unavailable (ServiceUnavailableException)")
     if os.environ.get("FM_MODE", "live") == "mock":
         return _mock_response(redacted_message, queue, fault)
-    response = _bedrock().converse(**request)
+    if provider() == "gemini":
+        response = gemini_client.converse_like(request, model_id())
+    else:
+        response = _bedrock().converse(**request)
     if fault in ("fm_invalid_output", "fm_unsafe_output"):
         # Live call made, then the text is replaced so validation can be shown on demand.
         response = dict(response)
@@ -117,24 +134,30 @@ def _call(request, redacted_message, queue, fault):
 def assist(redacted_message, triage, remaining_ms=None, fault=None, log=print):
     queue = triage["queue"]
     started = time.time()
-    model_id = os.environ.get("BEDROCK_MODEL_ID", DEFAULT_MODEL_ID)
-    base = {"status": None, "modelId": model_id, "guardrailApplied": False, "safetyActions": [], "attempts": 0}
+    base = {"status": None, "provider": provider(), "modelId": model_id(), "guardrailApplied": False,
+            "safetyActions": [], "attempts": 0}
 
     min_budget = int(os.environ.get("FM_MIN_TIME_BUDGET_MS", "8000"))
     if remaining_ms is not None and remaining_ms < min_budget:
         return finish(base, "SKIPPED_TIME_BUDGET", started)
 
-    request = build_converse_request(model_id, _system_prompt(), build_user_text(redacted_message, queue))
-    base["guardrailApplied"] = "guardrailConfig" in request
+    request = build_converse_request(model_id(), _system_prompt(), build_user_text(redacted_message, queue))
+    base["guardrailApplied"] = "guardrailConfig" in request and os.environ.get("GUARDRAIL_MODE", "bedrock") != "none"
     last_error = None
 
     for attempt in (1, 2):
         base["attempts"] = attempt
         try:
             response = _call(request, redacted_message, queue, fault)
-        except (ClientError, BotoCoreError, SimulatedBedrockError) as exc:
-            code = exc.response.get("Error", {}).get("Code") if isinstance(exc, ClientError) else type(exc).__name__
-            log({"level": "ERROR", "message": "Bedrock call failed; continuing without FM output",
+        except (ClientError, BotoCoreError, SimulatedBedrockError,
+                gemini_client.GeminiError, gemini_client.GuardrailUnavailable) as exc:
+            if isinstance(exc, ClientError):
+                code = exc.response.get("Error", {}).get("Code")
+            elif isinstance(exc, gemini_client.GeminiError):
+                code = exc.code
+            else:
+                code = type(exc).__name__
+            log({"level": "ERROR", "message": "FM call failed; continuing without FM output",
                  "errorCode": code, "error": str(exc)[:300]})
             return finish(dict(base, errorCode=code), "UNAVAILABLE", started)
 

@@ -25,7 +25,7 @@ def main():
     parser.add_argument("--message", help="Message text (instead of --file)")
     parser.add_argument("--channel", default="portal")
     parser.add_argument("--fault", choices=["ml_unavailable", "fm_unavailable", "fm_invalid_output", "fm_unsafe_output"])
-    parser.add_argument("--region", default="us-east-1")
+    parser.add_argument("--region", default="ap-south-1")
     parser.add_argument("--unsigned", action="store_true", help="Send without a signature to show authentication")
     args = parser.parse_args()
 

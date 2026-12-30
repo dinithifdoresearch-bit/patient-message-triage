@@ -8,7 +8,7 @@ Requires: pip install "sagemaker>=2.232,<3" boto3
 
 Example:
     python ml/pipeline/pipeline.py \
-        --region us-east-1 \
+        --region ap-south-1 \
         --role-arn arn:aws:iam::<acct>:role/<stack>-sagemaker-execution \
         --bucket <artifact-bucket> \
         --model-package-group patient-triage-models \
@@ -168,7 +168,7 @@ def build_pipeline(session, role_arn, bucket, model_package_group, git_sha="loca
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--region", default=os.environ.get("AWS_REGION", "us-east-1"))
+    parser.add_argument("--region", default=os.environ.get("AWS_REGION", "ap-south-1"))
     parser.add_argument("--role-arn", required=True, help="SageMaker execution role ARN")
     parser.add_argument("--bucket", required=True, help="Artifact bucket name")
     parser.add_argument("--model-package-group", default="patient-triage-models")

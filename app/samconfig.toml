@@ -2,21 +2,31 @@ version = 0.1
 
 [default.global.parameters]
 stack_name = "patient-triage-app"
-region = "us-east-1"
+region = "ap-south-1"
 
 [default.deploy.parameters]
 resolve_s3 = true
 s3_prefix = "patient-triage-app"
 capabilities = "CAPABILITY_IAM"
 confirm_changeset = false
-parameter_overrides = "StageName=\"dev\" EndpointName=\"patient-triage-endpoint\" FmMode=\"live\" AllowFaultInjection=\"true\""
+parameter_overrides = "StageName=\"dev\" EndpointName=\"patient-triage-endpoint\" FmMode=\"live\" FmProvider=\"bedrock\" BedrockModelId=\"apac.amazon.nova-lite-v1:0\" AllowFaultInjection=\"true\""
 
 # Same stack with Bedrock replaced by deterministic mock output (no FM cost)
 [mock.deploy.parameters]
 stack_name = "patient-triage-app"
-region = "us-east-1"
+region = "ap-south-1"
 resolve_s3 = true
 s3_prefix = "patient-triage-app"
 capabilities = "CAPABILITY_IAM"
 confirm_changeset = false
 parameter_overrides = "StageName=\"dev\" EndpointName=\"patient-triage-endpoint\" FmMode=\"mock\" AllowFaultInjection=\"true\""
+
+# Gemini API as the managed FM (used when Bedrock token quotas are 0 on a new account)
+[gemini.deploy.parameters]
+stack_name = "patient-triage-app"
+region = "ap-south-1"
+resolve_s3 = true
+s3_prefix = "patient-triage-app"
+capabilities = "CAPABILITY_IAM"
+confirm_changeset = false
+parameter_overrides = "StageName=\"dev\" EndpointName=\"patient-triage-endpoint\" FmMode=\"live\" FmProvider=\"gemini\" GeminiModelId=\"gemini-2.5-flash-lite\" GuardrailMode=\"bedrock\" AllowFaultInjection=\"true\""
