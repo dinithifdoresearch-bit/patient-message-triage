@@ -1,0 +1,22 @@
+# Secrets - never commit
+.env
+.env.*
+*.pem
+*.key
+.aws/
+credentials
+config.local*
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+
+# Build / local outputs
+.aws-sam/
+ml/.local_run/
+*.joblib
+*.tar.gz
+.DS_Store
