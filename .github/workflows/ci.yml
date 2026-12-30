@@ -1,0 +1,30 @@
+name: ci
+
+# Fast checks on every push / pull request. No AWS access needed.
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-dev.txt
+      - name: Unit tests (redaction, validation, failure handling, release gate)
+        run: pytest -q
+      - name: Release gate accepts a good model
+        run: python ml/local_pipeline.py
+      - name: Release gate rejects a degraded model (expected to fail)
+        run: |
+          if python ml/local_pipeline.py --simulate-bad-model; then
+            echo "Gate wrongly accepted the degraded model"; exit 1
+          fi
+          echo "Gate correctly rejected the degraded model"
+      - name: Validate SAM template
+        run: |
+          pip install aws-sam-cli
+          sam validate --lint -t app/template.yaml --region us-east-1
