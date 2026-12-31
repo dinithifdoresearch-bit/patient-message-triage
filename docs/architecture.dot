@@ -29,7 +29,8 @@ digraph G {
     ep      [label="SageMaker serverless\nendpoint\n(approved version only)", fillcolor="#e3f2fd"];
     apigw   [label="API Gateway\nPOST /triage\nAWS_IAM (SigV4) auth", fillcolor="#e3f2fd"];
     lambda  [label="Triage Lambda\n1 validate input\n2 redact PII\n3 ML triage + red-flag rules\n4 FM assistant\n5 validate + safety-check output\n6 fail-safe fallbacks", fillcolor="#e3f2fd"];
-    bedrock [label="Amazon Bedrock\nClaude Haiku 4.5\n(Converse API)", fillcolor="#f3e5f5"];
+    bedrock [label="Managed FM: Google Gemini API\ngemini-3.5-flash-lite\n(alt: Amazon Bedrock Nova Lite)", fillcolor="#f3e5f5"];
+    ssm     [label="SSM Parameter Store\nGemini API key (SecureString)", fillcolor="#eef2f7"];
     guard   [label="Bedrock Guardrail\ncontent filters, prompt attack,\ndenied topics (dosing, diagnosis),\nPII + regex masking", fillcolor="#f3e5f5"];
     cw      [label="CloudWatch Logs\n(redacted, structured)", fillcolor="#eef2f7"];
   }
@@ -50,8 +51,9 @@ digraph G {
   client -> apigw [label="HTTPS + SigV4"];
   apigw -> lambda;
   lambda -> ep [label="redacted text"];
-  lambda -> bedrock [label="redacted text"];
-  bedrock -> guard [dir=both, style=dashed, label="input/output\nchecks"];
+  lambda -> guard [label="1 ApplyGuardrail (input)\n3 ApplyGuardrail (output)\nfail closed"];
+  lambda -> bedrock [label="2 redacted,\nguardrail-checked text"];
+  lambda -> ssm [style=dashed, label="read key"];
   lambda -> cw;
   lambda -> user [label="queue + summary\n+ draft reply\n(human approval)"];
 }

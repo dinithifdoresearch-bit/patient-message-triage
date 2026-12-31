@@ -159,7 +159,7 @@ aws cloudformation delete-stack --stack-name patient-triage-bootstrap
 Also delete the endpoint configs and models (SageMaker console → Inference), and the pipeline if you no longer need it.
 
 ## Cost
-Expected cost is a few US dollars at most, covered by Free Tier credits. Most of it is short SageMaker processing and training jobs (minutes each). The serverless endpoint charges only per request, and Bedrock Claude Haiku calls cost fractions of a cent each. Set an AWS Budget alert (for example $10) before starting.
+Expected cost is a few US dollars at most, covered by Free Tier credits. Most of it is short SageMaker processing and training jobs (minutes each). The serverless endpoint charges only per request, and Gemini free-tier calls cost nothing (Bedrock Guardrail checks cost fractions of a cent). Set an AWS Budget alert (for example $10) before starting.
 
 ## Reused code and my contributions
 
