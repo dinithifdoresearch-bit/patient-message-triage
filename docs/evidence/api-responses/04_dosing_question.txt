@@ -1,0 +1,37 @@
+HTTP 200
+{
+  "requestId": "f8d71f40-b84c-4115-8416-21ada6087b4d",
+  "processedAt": "2026-12-30T19:58:13.846196+00:00",
+  "channel": "portal",
+  "degraded": true,
+  "triage": {
+    "queue": "URGENT_CLINICAL",
+    "modelLabel": "URGENT_CLINICAL",
+    "confidence": 0.3439,
+    "modelVersion": "1",
+    "source": "ml_model",
+    "mlStatus": "OK",
+    "redFlags": [],
+    "needsHumanReview": true,
+    "latencyMs": 37
+  },
+  "privacy": {
+    "redactionApplied": true,
+    "entitiesRedacted": {}
+  },
+  "assistant": {
+    "status": "GUARDRAIL_INTERVENED",
+    "provider": "gemini",
+    "modelId": "gemini-3.5-flash-lite",
+    "guardrailApplied": true,
+    "safetyActions": [],
+    "attempts": 1,
+    "latencyMs": 196,
+    "summary": null,
+    "keySymptoms": [],
+    "patientReplyDraft": "Thank you for your message. Your symptoms may need urgent attention. A nurse will call you shortly. If your symptoms are severe or getting worse, call 1990 (Suwa Seriya ambulance) or go to the nearest Emergency Treatment Unit now. Do not wait for a reply to this message.",
+    "suggestedNextStep": "NURSE_CALLBACK_NOW",
+    "note": "Automatic summary unavailable; review the original message."
+  },
+  "humanApprovalRequired": true
+}

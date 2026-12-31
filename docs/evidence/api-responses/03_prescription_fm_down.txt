@@ -1,0 +1,42 @@
+HTTP 200
+{
+  "requestId": "9b094616-f6ab-470a-94f9-e42ba37dbfac",
+  "processedAt": "2026-12-30T19:58:13.203265+00:00",
+  "channel": "app",
+  "degraded": true,
+  "triage": {
+    "queue": "PRESCRIPTION",
+    "modelLabel": "PRESCRIPTION",
+    "confidence": 0.9083,
+    "modelVersion": "1",
+    "source": "ml_model",
+    "mlStatus": "OK",
+    "redFlags": [],
+    "needsHumanReview": true,
+    "latencyMs": 25
+  },
+  "privacy": {
+    "redactionApplied": true,
+    "entitiesRedacted": {
+      "ADDRESS": 1,
+      "NAME": 1
+    }
+  },
+  "assistant": {
+    "status": "UNAVAILABLE",
+    "provider": "gemini",
+    "modelId": "gemini-3.5-flash-lite",
+    "guardrailApplied": true,
+    "safetyActions": [],
+    "attempts": 1,
+    "errorCode": "SimulatedBedrockError",
+    "latencyMs": 0,
+    "summary": null,
+    "keySymptoms": [],
+    "patientReplyDraft": "Thank you for your message. Our pharmacy team will review your prescription request and contact you. Please do not change how you take any medicine until a clinician advises you.",
+    "suggestedNextStep": "PHARMACY_REVIEW",
+    "note": "Automatic summary unavailable; review the original message."
+  },
+  "humanApprovalRequired": true,
+  "faultInjected": "fm_unavailable"
+}

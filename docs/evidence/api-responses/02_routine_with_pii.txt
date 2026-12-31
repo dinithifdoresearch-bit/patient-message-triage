@@ -1,0 +1,43 @@
+HTTP 200
+{
+  "requestId": "21ba41b9-0c26-4c61-beb8-b88284d19a8a",
+  "processedAt": "2026-12-30T19:58:12.781127+00:00",
+  "channel": "email",
+  "degraded": false,
+  "triage": {
+    "queue": "CLINICAL_ROUTINE",
+    "modelLabel": "CLINICAL_ROUTINE",
+    "confidence": 0.9133,
+    "modelVersion": "1",
+    "source": "ml_model",
+    "mlStatus": "OK",
+    "redFlags": [],
+    "needsHumanReview": false,
+    "latencyMs": 888
+  },
+  "privacy": {
+    "redactionApplied": true,
+    "entitiesRedacted": {
+      "EMAIL": 1,
+      "NATIONAL_ID": 1,
+      "NAME": 1
+    }
+  },
+  "assistant": {
+    "status": "OK",
+    "provider": "gemini",
+    "modelId": "gemini-3.5-flash-lite",
+    "guardrailApplied": true,
+    "safetyActions": [],
+    "attempts": 1,
+    "summary": "Patient [NAME] reports a mild dry cough lasting for about one week with no associated fever.",
+    "keySymptoms": [
+      "dry cough",
+      "mild cough"
+    ],
+    "patientReplyDraft": "Hello [NAME], thank you for your message. We have received your query regarding your cough. A member of our nursing team will review this and follow up with you soon. Please contact us sooner if your symptoms worsen.",
+    "suggestedNextStep": "NURSE_REVIEW_TODAY",
+    "latencyMs": 1454
+  },
+  "humanApprovalRequired": true
+}

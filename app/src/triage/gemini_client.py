@@ -129,7 +129,11 @@ def converse_like(request, model):
     system_prompt = request["system"][0]["text"]
     user_text = request["messages"][0]["content"][0]["text"]
 
-    blocked, user_text = apply_guardrail(user_text, "INPUT")
+    # Guard the patient's message (everything up to the closing tag). A retry adds our own
+    # "your previous answer was invalid" instruction after it, which must not be judged as a prompt attack.
+    head, sep, tail = user_text.partition("</patient_message>")
+    blocked, head = apply_guardrail(head, "INPUT")
+    user_text = head + sep + tail
     if blocked:
         return {"stopReason": "guardrail_intervened", "output": {"message": {"content": []}}}
 

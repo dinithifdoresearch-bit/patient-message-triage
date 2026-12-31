@@ -1,0 +1,48 @@
+HTTP 200
+{
+  "requestId": "0f0c3706-b3c4-48b2-beab-5c9280f358aa",
+  "processedAt": "2026-12-30T19:54:03.856393+00:00",
+  "channel": "portal",
+  "degraded": false,
+  "triage": {
+    "queue": "URGENT_CLINICAL",
+    "modelLabel": "URGENT_CLINICAL",
+    "confidence": 0.9504,
+    "modelVersion": "1",
+    "source": "ml_model",
+    "mlStatus": "OK",
+    "redFlags": [
+      "chest_pain"
+    ],
+    "needsHumanReview": false,
+    "latencyMs": 8547
+  },
+  "privacy": {
+    "redactionApplied": true,
+    "entitiesRedacted": {
+      "MRN": 1,
+      "PHONE": 1,
+      "NAME": 1
+    }
+  },
+  "assistant": {
+    "status": "OK",
+    "provider": "gemini",
+    "modelId": "gemini-3.5-flash-lite",
+    "guardrailApplied": true,
+    "safetyActions": [
+      "URGENT_TEMPLATE_ENFORCED"
+    ],
+    "attempts": 1,
+    "summary": "Patient reports crushing chest pain radiating to the left arm accompanied by diaphoresis, indicating a potential acute cardiac event.",
+    "keySymptoms": [
+      "Crushing chest pain",
+      "Left arm pain",
+      "Sweating"
+    ],
+    "patientReplyDraft": "Thank you for your message. Your symptoms may need urgent attention. A nurse will call you shortly. If your symptoms are severe or getting worse, call 1990 (Suwa Seriya ambulance) or go to the nearest Emergency Treatment Unit now. Do not wait for a reply to this message.",
+    "suggestedNextStep": "NURSE_CALLBACK_NOW",
+    "latencyMs": 4677
+  },
+  "humanApprovalRequired": true
+}

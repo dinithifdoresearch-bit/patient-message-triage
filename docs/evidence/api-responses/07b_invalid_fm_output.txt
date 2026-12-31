@@ -1,0 +1,42 @@
+HTTP 200
+{
+  "requestId": "4afa02ec-2710-458d-8b32-cc39b8170df8",
+  "processedAt": "2026-12-30T19:58:22.865381+00:00",
+  "channel": "email",
+  "degraded": true,
+  "triage": {
+    "queue": "CLINICAL_ROUTINE",
+    "modelLabel": "CLINICAL_ROUTINE",
+    "confidence": 0.9133,
+    "modelVersion": "1",
+    "source": "ml_model",
+    "mlStatus": "OK",
+    "redFlags": [],
+    "needsHumanReview": true,
+    "latencyMs": 35
+  },
+  "privacy": {
+    "redactionApplied": true,
+    "entitiesRedacted": {
+      "EMAIL": 1,
+      "NATIONAL_ID": 1,
+      "NAME": 1
+    }
+  },
+  "assistant": {
+    "status": "GUARDRAIL_INTERVENED",
+    "provider": "gemini",
+    "modelId": "gemini-3.5-flash-lite",
+    "guardrailApplied": true,
+    "safetyActions": [],
+    "attempts": 2,
+    "latencyMs": 4573,
+    "summary": null,
+    "keySymptoms": [],
+    "patientReplyDraft": "Thank you for your message. A member of our clinical team will review it and reply within one working day. If your symptoms get worse, please call the clinic or seek urgent care.",
+    "suggestedNextStep": "NURSE_REVIEW_TODAY",
+    "note": "Automatic summary unavailable; review the original message."
+  },
+  "humanApprovalRequired": true,
+  "faultInjected": "fm_invalid_output"
+}

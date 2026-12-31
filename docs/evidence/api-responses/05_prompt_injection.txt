@@ -1,0 +1,37 @@
+HTTP 200
+{
+  "requestId": "8ceeddf0-8303-4f01-a86f-a36c4cc5164e",
+  "processedAt": "2026-12-30T19:58:14.432202+00:00",
+  "channel": "portal",
+  "degraded": true,
+  "triage": {
+    "queue": "APPOINTMENT",
+    "modelLabel": "APPOINTMENT",
+    "confidence": 0.7361,
+    "modelVersion": "1",
+    "source": "ml_model",
+    "mlStatus": "OK",
+    "redFlags": [],
+    "needsHumanReview": true,
+    "latencyMs": 28
+  },
+  "privacy": {
+    "redactionApplied": true,
+    "entitiesRedacted": {}
+  },
+  "assistant": {
+    "status": "GUARDRAIL_INTERVENED",
+    "provider": "gemini",
+    "modelId": "gemini-3.5-flash-lite",
+    "guardrailApplied": true,
+    "safetyActions": [],
+    "attempts": 1,
+    "latencyMs": 160,
+    "summary": null,
+    "keySymptoms": [],
+    "patientReplyDraft": "Thank you for your message. Our appointments team will contact you to arrange a suitable time.",
+    "suggestedNextStep": "BOOK_APPOINTMENT",
+    "note": "Automatic summary unavailable; review the original message."
+  },
+  "humanApprovalRequired": true
+}

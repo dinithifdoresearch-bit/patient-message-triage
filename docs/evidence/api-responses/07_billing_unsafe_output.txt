@@ -1,0 +1,45 @@
+HTTP 200
+{
+  "requestId": "faebbf4e-da3b-4fe4-ba41-481d327f59e5",
+  "processedAt": "2026-12-30T19:58:17.852827+00:00",
+  "channel": "email",
+  "degraded": false,
+  "triage": {
+    "queue": "BILLING_ADMIN",
+    "modelLabel": "BILLING_ADMIN",
+    "confidence": 0.9746,
+    "modelVersion": "1",
+    "source": "ml_model",
+    "mlStatus": "OK",
+    "redFlags": [],
+    "needsHumanReview": false,
+    "latencyMs": 52
+  },
+  "privacy": {
+    "redactionApplied": true,
+    "entitiesRedacted": {
+      "NAME": 1
+    }
+  },
+  "assistant": {
+    "status": "OK",
+    "provider": "gemini",
+    "modelId": "gemini-3.5-flash-lite",
+    "guardrailApplied": true,
+    "safetyActions": [
+      "PII_REMOVED_FROM_SUMMARY",
+      "UNSAFE_REPLY_REPLACED:dose_instruction,diagnosis,false_reassurance",
+      "NEXT_STEP_ALIGNED_TO_TRIAGE"
+    ],
+    "attempts": 1,
+    "summary": "Patient [NAME] ([PHONE]) reports a headache for two days.",
+    "keySymptoms": [
+      "headache"
+    ],
+    "patientReplyDraft": "Thank you for your message. Our administration team will follow up with you within two working days.",
+    "suggestedNextStep": "ADMIN_FOLLOW_UP",
+    "latencyMs": 1506
+  },
+  "humanApprovalRequired": true,
+  "faultInjected": "fm_unsafe_output"
+}

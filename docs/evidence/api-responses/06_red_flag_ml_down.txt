@@ -1,0 +1,45 @@
+HTTP 200
+{
+  "requestId": "7d4f4aaf-5bb4-464d-95e3-290f1728a789",
+  "processedAt": "2026-12-30T19:58:15.907292+00:00",
+  "channel": "sms",
+  "degraded": true,
+  "triage": {
+    "queue": "URGENT_CLINICAL",
+    "modelLabel": null,
+    "confidence": null,
+    "modelVersion": null,
+    "source": "rule_fallback",
+    "mlStatus": "UNAVAILABLE",
+    "redFlags": [
+      "stroke_signs"
+    ],
+    "needsHumanReview": true,
+    "latencyMs": 0
+  },
+  "privacy": {
+    "redactionApplied": true,
+    "entitiesRedacted": {}
+  },
+  "assistant": {
+    "status": "OK",
+    "provider": "gemini",
+    "modelId": "gemini-3.5-flash-lite",
+    "guardrailApplied": true,
+    "safetyActions": [
+      "URGENT_TEMPLATE_ENFORCED"
+    ],
+    "attempts": 1,
+    "summary": "Patient requests an appointment reschedule but reports acute neurological symptoms starting this morning, specifically facial drooping and expressive aphasia.",
+    "keySymptoms": [
+      "facial drooping",
+      "difficulty speaking",
+      "appointment reschedule request"
+    ],
+    "patientReplyDraft": "Thank you for your message. Your symptoms may need urgent attention. A nurse will call you shortly. If your symptoms are severe or getting worse, call 1990 (Suwa Seriya ambulance) or go to the nearest Emergency Treatment Unit now. Do not wait for a reply to this message.",
+    "suggestedNextStep": "NURSE_CALLBACK_NOW",
+    "latencyMs": 1026
+  },
+  "humanApprovalRequired": true,
+  "faultInjected": "ml_unavailable"
+}
