@@ -18,15 +18,4 @@
 | B4 | Output safety + guardrails (8) | [Dosing question blocked](api-responses/04_dosing_question.txt) (`GUARDRAIL_INTERVENED`); [prompt injection blocked](api-responses/05_prompt_injection.txt); [leaked name/phone and dosing advice removed](api-responses/07_billing_unsafe_output.txt) (`PII_REMOVED_FROM_SUMMARY`, `UNSAFE_REPLY_REPLACED`); urgent template enforced in [01](api-responses/01_urgent_chest_pain.txt) |
 | B5 | Safe dependency failure (6) | [FM unavailable](api-responses/03_prescription_fm_down.txt): `degraded: true`, still routed with safe template; [ML endpoint unavailable](api-responses/06_red_flag_ml_down.txt): `rule_fallback`, still URGENT; [invalid request → 400](api-responses/08_invalid_request.txt) |
 
-## C. Documentation and Reproducibility (10)
-| # | Criterion | Evidence |
-|---|---|---|
-| C1 | Architecture diagram (3) | [`docs/architecture.png`](../architecture.png) |
-| C2 | Repo, config, instructions (3) | [API deployed by app-deploy](c2-app-deploy-run.png) ([stack outputs](c2-app-deploy-outputs.png), [redeploy after the 07b fix](c2-app-deploy-redeploy.png)); [`README.md`](../../README.md), `.github/workflows/`, `app/samconfig.toml`, `infra/bootstrap.yaml` |
-| C3 | Demo + evidence (4) | Video link: ______ ; this file |
 
-## Notes on issues met during deployment (and how they were resolved)
-- New AWS sign-up restricts the account to one Region (`ap-south-1`); all resources moved there.
-- Bedrock on-demand token quotas were 0 and not adjustable, so the deployed FM is the Gemini API behind the Bedrock Guardrail (`ApplyGuardrail`).
-- Training-job instance quota was 0, so training runs as a SageMaker Processing job.
-- GitHub's OIDC `sub` claim now includes owner/repo IDs; the IAM trust policy accepts that format.
