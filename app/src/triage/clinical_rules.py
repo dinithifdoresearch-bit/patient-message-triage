@@ -1,10 +1,3 @@
-"""Deterministic clinical safety rules that sit around the ML model.
-
-The ML model is decision support, not the last line of defence: a small set of
-red-flag phrases always routes a message to URGENT_CLINICAL, even if the model
-disagrees or is unavailable. Patient-facing text for urgent cases is a fixed,
-clinically reviewed template, never free text from a foundation model.
-"""
 import re
 
 QUEUES = ["URGENT_CLINICAL", "CLINICAL_ROUTINE", "PRESCRIPTION", "APPOINTMENT", "BILLING_ADMIN"]
