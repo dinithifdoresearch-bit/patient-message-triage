@@ -7,7 +7,7 @@
 An outpatient clinic receives patient portal messages that staff read by hand to decide who handles them. We need to route each message to the right queue quickly, protect personal data, and give nurses a short summary, without ever letting an AI reply to a patient unreviewed.
 
 ## Options Considered
-* **Custom ML classifier (TF-IDF + logistic regression) on SageMaker + managed FM for summaries** – cheap, fast, explainable routing; FM only assists 【selected】
+* **Custom ML classifier (TF-IDF + logistic regression) on SageMaker + managed FM for summaries** – cheap, fast, explainable routing; FM only assists (selected)
 * **Foundation model only (FM classifies and summarises)** – simpler, but routing would depend on an external model and could not be gated or versioned
 * **Rules only** – predictable, but misses the variety of real wording
 
