@@ -1,7 +1,7 @@
 HTTP 200
 {
-  "requestId": "4afa02ec-2710-458d-8b32-cc39b8170df8",
-  "processedAt": "2026-12-30T19:58:22.865381+00:00",
+  "requestId": "481af127-86ea-4541-983f-744a35721558",
+  "processedAt": "2026-12-31T02:23:21.557926+00:00",
   "channel": "email",
   "degraded": true,
   "triage": {
@@ -13,7 +13,7 @@ HTTP 200
     "mlStatus": "OK",
     "redFlags": [],
     "needsHumanReview": true,
-    "latencyMs": 35
+    "latencyMs": 9019
   },
   "privacy": {
     "redactionApplied": true,
@@ -24,13 +24,14 @@ HTTP 200
     }
   },
   "assistant": {
-    "status": "GUARDRAIL_INTERVENED",
+    "status": "INVALID_OUTPUT",
     "provider": "gemini",
     "modelId": "gemini-3.5-flash-lite",
     "guardrailApplied": true,
     "safetyActions": [],
     "attempts": 2,
-    "latencyMs": 4573,
+    "validationError": "Model output is not a JSON object",
+    "latencyMs": 10956,
     "summary": null,
     "keySymptoms": [],
     "patientReplyDraft": "Thank you for your message. A member of our clinical team will review it and reply within one working day. If your symptoms get worse, please call the clinic or seek urgent care.",
