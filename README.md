@@ -2,15 +2,15 @@
 
 An outpatient clinic receives patient portal messages. This prototype:
 
-1. **redacts personal data** (names, phone numbers, NIC, MRN, email, dates, addresses),
+1. **redacts personal data** (names, phone numbers, NIC, MRN, email, dates, addresses).
 2. **routes** each message with a custom ML model deployed on Amazon SageMaker to one of
-   `URGENT_CLINICAL`, `CLINICAL_ROUTINE`, `PRESCRIPTION`, `APPOINTMENT` or `BILLING_ADMIN`,
-3. asks a **managed foundation model** for a nurse-facing summary and a draft holding reply: Google Gemini API
-   (default) or Amazon Nova Lite on Bedrock (`FmProvider=bedrock`), both behind the same Bedrock Guardrail,
-4. **validates and safety-checks** that output, and
+   URGENT_CLINICAL, CLINICAL_ROUTINE, PRESCRIPTION, APPOINTMENT or BILLING_ADMIN.
+3. asks a **managed foundation model** for a summary to nurse and a draft holding reply: Google Gemini API
+   (default) or Amazon Nova Lite on Bedrock (`FmProvider=bedrock`), both behind the same Bedrock Guardrail.
+4. **validates and safety-checks** that output.
 5. **fails safe**: if the ML model or the FM is unavailable, the message is still routed and flagged for a human.
 
-All data is synthetic. Every name, phone number, NIC and MRN is fabricated.
+All data is synthetic. Every name, phone number, NIC and MRN is fabricated using ChatGPT.
 
 - Proposal: [docs/PROPOSAL.md](docs/PROPOSAL.md)
 - Technical decision note: [docs/technical-decision-note.md](docs/technical-decision-note.md)
