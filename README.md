@@ -162,6 +162,6 @@ Also delete the endpoint configs and models (SageMaker console → Inference), a
 | Bedrock Guardrail CloudFormation resource pattern (`app/template.yaml`) | **Adapted** from the workshop `template.yaml` (extended with denied topics, prompt-attack filter, regex PII) |
 | SageMaker SDK pipeline constructs, GitHub OIDC action | Public AWS SDK / GitHub Actions usage patterns |
 | Gemini REST call shape (`app/src/triage/gemini_client.py`) | Public Gemini API documentation |
-| Everything else: use case, synthetic data generator, redaction, clinical rules, release gate and criteria, pipeline definition, registry/approval tooling, deploy/rollback/verify, IAM-auth API, output validation and safety, failure handling, tests, docs | Own work for this assessment |
+| Use case, synthetic data generator, redaction, clinical rules, release gate and criteria, pipeline definition, registry/approval tooling, deploy/rollback/verify, IAM-auth API, output validation and safety, failure handling, tests, docs | Own work for this assessment |
 
 
