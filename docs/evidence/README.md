@@ -1,6 +1,6 @@
 
 ## A. Model Deployment and Inference
-| # | Criterion | Evidence | Link / file |
+| No. | Criterion | Evidence | Link / file |
 |---|---|---|---|
 | A1 | Automated cloud ML pipeline | GitHub `model-build` run #5 (Succeeded); SageMaker pipeline execution `ao8cq7l8zkw6`: PreprocessData → TrainTriageModel → EvaluateTriageModel → ReleaseGate → RegisterTriageModel, all Succeeded | [model-build run](a1-model-build-run.png), [run history](a1-model-build-history.png), [pipeline steps](a1-pipeline-steps.png) |
 | A2 | Registration gate + failure test | `ci.yml` step "Release gate rejects a degraded model" (local test); `ml/local_pipeline.py --simulate-bad-model` → REJECT (macro_f1 0.41 < 0.85); optional cloud run with `simulate_degraded_model=true` ending at `ReleaseGateFailed` | [CI gate rejects degraded model: macro_f1 0.4067 < 0.85 → REJECT](a2-ci-gate-reject.png); [cloud pipeline run #6 with `SimulateDegradedModel=true`: ReleaseGateFailed (urgent_recall 0.9467 < 0.95, macro_f1 0.4076 < 0.85), no model version registered](a2-cloud-gate-failed.png) |
@@ -10,12 +10,12 @@
 | A6 | Rollback strategy + verification (3) | Technical decision note (rollback section); endpoint tags `live-model-version=1`, `previous-model-version=none` | [decision note](../technical-decision-note.md) |
 
 ## B. Foundation Model Integration (40)
-| # | Criterion | Evidence |
+| No. | Criterion | Evidence |
 |---|---|---|
-| B1 | Managed FM integration + relevance (10) | [Gemini reachable](b1-gemini-reachable.png), [urgent response screenshot](b1-urgent-response.png). Gemini (`gemini-3.5-flash-lite`) summaries and key symptoms for [urgent chest pain](api-responses/01_urgent_chest_pain.txt), [routine cough](api-responses/02_routine_with_pii.txt) and [stroke signs](api-responses/06_red_flag_ml_down.txt); `guardrailApplied: true` |
-| B2 | Output validation (8) | [Unsafe/invalid-schema output corrected](api-responses/07_billing_unsafe_output.txt) (`NEXT_STEP_ALIGNED_TO_TRIAGE`); [invalid output retried once, then rejected: `INVALID_OUTPUT`, attempts 2](api-responses/07b_invalid_fm_output.txt); `tests/test_validation.py` |
-| B3 | Sensitive data / PII (8) | `entitiesRedacted` in [01](api-responses/01_urgent_chest_pain.txt) (NAME, MRN, PHONE), [02](api-responses/02_routine_with_pii.txt) (EMAIL, NATIONAL_ID, NAME), [03](api-responses/03_prescription_fm_down.txt) (ADDRESS, NAME); FM output keeps `[NAME]` placeholders; logs hold counts only |
-| B4 | Output safety + guardrails (8) | [Dosing question blocked](api-responses/04_dosing_question.txt) (`GUARDRAIL_INTERVENED`); [prompt injection blocked](api-responses/05_prompt_injection.txt); [leaked name/phone and dosing advice removed](api-responses/07_billing_unsafe_output.txt) (`PII_REMOVED_FROM_SUMMARY`, `UNSAFE_REPLY_REPLACED`); urgent template enforced in [01](api-responses/01_urgent_chest_pain.txt) |
-| B5 | Safe dependency failure (6) | [FM unavailable](api-responses/03_prescription_fm_down.txt): `degraded: true`, still routed with safe template; [ML endpoint unavailable](api-responses/06_red_flag_ml_down.txt): `rule_fallback`, still URGENT; [invalid request → 400](api-responses/08_invalid_request.txt) |
+| B1 | Managed FM integration + relevance | [Gemini reachable](b1-gemini-reachable.png), [urgent response screenshot](b1-urgent-response.png). Gemini (`gemini-3.5-flash-lite`) summaries and key symptoms for [urgent chest pain](api-responses/01_urgent_chest_pain.txt), [routine cough](api-responses/02_routine_with_pii.txt) and [stroke signs](api-responses/06_red_flag_ml_down.txt); `guardrailApplied: true` |
+| B2 | Output validation | [Unsafe/invalid-schema output corrected](api-responses/07_billing_unsafe_output.txt) (`NEXT_STEP_ALIGNED_TO_TRIAGE`); [invalid output retried once, then rejected: `INVALID_OUTPUT`, attempts 2](api-responses/07b_invalid_fm_output.txt); `tests/test_validation.py` |
+| B3 | Sensitive data / PII | `entitiesRedacted` in [01](api-responses/01_urgent_chest_pain.txt) (NAME, MRN, PHONE), [02](api-responses/02_routine_with_pii.txt) (EMAIL, NATIONAL_ID, NAME), [03](api-responses/03_prescription_fm_down.txt) (ADDRESS, NAME); FM output keeps `[NAME]` placeholders; logs hold counts only |
+| B4 | Output safety + guardrails | [Dosing question blocked](api-responses/04_dosing_question.txt) (`GUARDRAIL_INTERVENED`); [prompt injection blocked](api-responses/05_prompt_injection.txt); [leaked name/phone and dosing advice removed](api-responses/07_billing_unsafe_output.txt) (`PII_REMOVED_FROM_SUMMARY`, `UNSAFE_REPLY_REPLACED`); urgent template enforced in [01](api-responses/01_urgent_chest_pain.txt) |
+| B5 | Safe dependency failure | [FM unavailable](api-responses/03_prescription_fm_down.txt): `degraded: true`, still routed with safe template; [ML endpoint unavailable](api-responses/06_red_flag_ml_down.txt): `rule_fallback`, still URGENT; [invalid request → 400](api-responses/08_invalid_request.txt) |
 
 
