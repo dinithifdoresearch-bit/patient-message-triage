@@ -1,14 +1,3 @@
-"""Amazon Bedrock (Converse API) adapter for the triage assistant.
-
-Adapted from the workshop's AnalyzeFunction (rav94/ai-signal-insight-action-workshop,
-src/analyze/app.py): build_converse_request, the guardrail config, text extraction,
-guardrail metadata and the one-retry-on-invalid-JSON pattern. New in this project:
-prompt-injection-safe message framing, the time budget, typed failure statuses,
-fault injection for demos, and the patient-message schema/safety validation.
-
-Providers (FM_PROVIDER): "bedrock" (Converse API, default) or "gemini" (Google Gemini API,
-see gemini_client.py), both behind the same Bedrock Guardrail and validation.
-
 Statuses returned in result["status"]:
   OK                    validated output (possibly with safety actions applied)
   GUARDRAIL_INTERVENED  Bedrock Guardrails blocked the input or output
