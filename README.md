@@ -1,7 +1,5 @@
 # Patient Message Triage – Applied AI Deployment prototype
 
-MSc in Data Science and AI, University of Moratuwa: continuous assessment in Applied AI Deployment.
-
 An outpatient clinic receives patient portal messages. This prototype:
 
 1. **redacts personal data** (names, phone numbers, NIC, MRN, email, dates, addresses),
@@ -16,14 +14,12 @@ All data is synthetic. Every name, phone number, NIC and MRN is fabricated.
 
 - Proposal: [docs/PROPOSAL.md](docs/PROPOSAL.md)
 - Technical decision note: [docs/technical-decision-note.md](docs/technical-decision-note.md)
-- Demo script (5 min): [docs/demo-script.md](docs/demo-script.md)
-- Evidence checklist and links: [docs/evidence/README.md](docs/evidence/README.md)
+- Evidence: [docs/evidence/README.md](docs/evidence/README.md)
 
 ## Architecture
 
 ![Architecture](docs/architecture.png)
 
-Source: [docs/architecture.dot](docs/architecture.dot) (regenerate with `dot -Tpng docs/architecture.dot -o docs/architecture.png`).
 
 ## Repository map
 
@@ -50,13 +46,12 @@ Source: [docs/architecture.dot](docs/architecture.dot) (regenerate with `dot -Tp
 
 - An AWS account. New accounts get up to $200 in Free Tier credits, which is more than enough here. Region: **ap-south-1**.
 - AWS CLI v2, AWS SAM CLI, Python 3.12, Git, and a GitHub account.
-- Foundation model: a free Google AI Studio API key for Gemini (see step 5b). Bedrock Guardrails (used on both
-  providers) and Nova Lite run in your AWS project Region. Accounts created with the new AWS sign-up are
-  restricted to one Region (here `ap-south-1`), and new accounts may start with Bedrock token quotas of 0.
-
+- Foundation model: a free Google AI Studio API key for Gemini. Bedrock Guardrails (used on both
+  providers) and Nova Lite run in your AWS project Region.
+  
 ## Setup and execution
 
-### 0. Local checks (no AWS)
+### 0. Local checks 
 ```bash
 pip install -r requirements-dev.txt
 pytest -q                                      # 69 tests
@@ -64,7 +59,7 @@ python ml/local_pipeline.py                    # good model  -> DECISION: REGIST
 python ml/local_pipeline.py --simulate-bad-model   # weak model -> DECISION: REJECT (exit 1)
 ```
 
-### 1. Bootstrap AWS (once)
+### 1. Bootstrap AWS
 ```bash
 aws cloudformation deploy --stack-name patient-triage-bootstrap \
   --template-file infra/bootstrap.yaml --capabilities CAPABILITY_NAMED_IAM \
@@ -93,7 +88,7 @@ python ml/pipeline/pipeline.py --role-arn <SageMakerExecutionRoleArn> --bucket <
 ```
 To show the gate rejecting a model in the cloud, run model-build with **simulate_degraded_model = true**. The execution ends at `ReleaseGateFailed`, and nothing new appears in the registry.
 
-### 3. Approve the model (human step)
+### 3. Approve the model
 ```bash
 python ml/scripts/registry.py list
 python ml/scripts/registry.py show 1
@@ -101,7 +96,7 @@ python ml/scripts/registry.py approve 1 --note "Reviewed evaluation.json: urgent
 ```
 (Or approve it in SageMaker Studio → Models → Model registry.)
 
-### 4. Deploy the approved model (separate CD workflow)
+### 4. Deploy the approved model
 **Actions → model-deploy → Run workflow** (action `deploy`, version `latest-approved`). The job deploys to the
 serverless endpoint `patient-triage-endpoint`, runs the smoke test, rolls back automatically if the test fails, and then runs `verify`.
 
@@ -132,7 +127,7 @@ curl -s -H "x-goog-api-key: $(aws ssm get-parameter --name /patient-triage/gemin
 cd app && sam build && sam deploy            # default = Gemini
 ```
 
-### 6. Call the API (authenticated)
+### 6. Call the API 
 ```bash
 URL=<TriageApiUrl output>
 python scripts/call_api.py --url $URL --file data/test_requests/01_urgent_chest_pain.json
@@ -145,11 +140,11 @@ python scripts/call_api.py --url $URL --file data/test_requests/06_red_flag_over
 ```
 Fault-injection values are `ml_unavailable`, `fm_unavailable`, `fm_invalid_output` and `fm_unsafe_output`. They work only while `AllowFaultInjection=true`.
 
-### 7. Rollback (documented; no live rollback required)
+### 7. Rollback 
 See the technical decision note. In short: run **model-deploy** with `action=rollback`, or with `deploy` and an earlier
 approved version. Then run `action=verify`, which checks endpoint → model → registry version and reruns the smoke test.
 
-### 8. Clean up (stop all charges)
+### 8. Clean up
 ```bash
 aws sagemaker delete-endpoint --endpoint-name patient-triage-endpoint
 cd app && sam delete --stack-name patient-triage-app --no-prompts && cd ..
@@ -158,8 +153,6 @@ aws cloudformation delete-stack --stack-name patient-triage-bootstrap
 ```
 Also delete the endpoint configs and models (SageMaker console → Inference), and the pipeline if you no longer need it.
 
-## Cost
-Expected cost is a few US dollars at most, covered by Free Tier credits. Most of it is short SageMaker processing and training jobs (minutes each). The serverless endpoint charges only per request, and Gemini free-tier calls cost nothing (Bedrock Guardrail checks cost fractions of a cent). Set an AWS Budget alert (for example $10) before starting.
 
 ## Reused code and my contributions
 
@@ -171,9 +164,4 @@ Expected cost is a few US dollars at most, covered by Free Tier credits. Most of
 | Gemini REST call shape (`app/src/triage/gemini_client.py`) | Public Gemini API documentation |
 | Everything else: use case, synthetic data generator, redaction, clinical rules, release gate and criteria, pipeline definition, registry/approval tooling, deploy/rollback/verify, IAM-auth API, output validation and safety, failure handling, tests, docs | Own work for this assessment |
 
-<!-- If your university requires disclosure of AI assistance, add it here. -->
 
-## Security notes
-- No credentials are in the repository. GitHub uses OIDC, and local runs use your AWS CLI profile. `.gitignore` excludes `.env`, `*.pem` and AWS credential files.
-- The API rejects unsigned requests (HTTP 403). Only identities with `TriageApiClientPolicy` can call it.
-- Raw message text is never logged or sent to Bedrock.
