@@ -15,7 +15,7 @@ An outpatient clinic receives patient portal messages that staff read by hand to
 * Routing is the safety-critical part, so it uses a versioned model that must pass a release gate and human approval
 * TF-IDF + logistic regression trains in seconds and is easy to explain; model sophistication is out of scope
 * Serverless SageMaker endpoint costs nothing when idle
-* Gemini (`gemini-3.5-flash-lite`) was chosen as the managed FM because this new AWS account's Bedrock token quotas were 0 and not adjustable; the Bedrock Guardrail still checks its input and output, and Amazon Nova Lite on Bedrock remains a one-setting alternative
+* Gemini (gemini-3.5-flash-lite) was chosen as the managed FM because this new AWS account's Bedrock token quotas were 0 and not adjustable; the Bedrock Guardrail still checks its input and output, and Amazon Nova Lite on Bedrock remains a one-setting alternative
 
 ## Registration and Release Criteria
 * Urgent-class recall ≥ 0.95 (missing an urgent message is the costliest error)
@@ -39,7 +39,7 @@ An outpatient clinic receives patient portal messages that staff read by hand to
 
 ## Rollback Strategy and Verification
 * Every deployment runs a smoke test; on failure the endpoint returns automatically to its previous configuration
-* Manual rollback: run `model-deploy` with `rollback`, or deploy an earlier Approved version
-* Verification: `deploy_model.py verify` checks endpoint → model → registry version (Approved), reruns the smoke test, and confirms live responses report the expected model version
+* Manual rollback: run model-deploy with rollback, or deploy an earlier Approved version
+* Verification: deploy_model.py verify checks endpoint, model, registry version (Approved), reruns the smoke test, and confirms live responses report the expected model version
 
 
